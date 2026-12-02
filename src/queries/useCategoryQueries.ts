@@ -2,6 +2,22 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/queries/queryKeys';
 import { categoryService } from '@/services/categoryService';
 
+export function categoriesQueryOptions() {
+  return queryOptions({
+    queryKey: queryKeys.categories.lists(),
+    queryFn: () => categoryService.getCategories(),
+    staleTime: 1000 * 60 * 15,
+  });
+}
+
+export function collectionsQueryOptions(featuredOnly = false) {
+  return queryOptions({
+    queryKey: queryKeys.categories.collections(featuredOnly),
+    queryFn: () => categoryService.getCollections(featuredOnly),
+    staleTime: 1000 * 60 * 15,
+  });
+}
+
 export function collectionQueryOptions(slug: string | undefined) {
   return queryOptions({
     queryKey: queryKeys.categories.collection(slug),
@@ -10,6 +26,14 @@ export function collectionQueryOptions(slug: string | undefined) {
     staleTime: 1000 * 60 * 15,
     refetchOnWindowFocus: false,
   });
+}
+
+export function useCategoriesQuery() {
+  return useQuery(categoriesQueryOptions());
+}
+
+export function useCollectionsQuery(featuredOnly = false) {
+  return useQuery(collectionsQueryOptions(featuredOnly));
 }
 
 export function useCollectionQuery(slug: string | undefined) {

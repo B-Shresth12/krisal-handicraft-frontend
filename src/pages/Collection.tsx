@@ -9,7 +9,7 @@ import Breadcrumbs from '@/components/common/Breadcrumbs';
 import ProductGrid from '@/components/product/ProductGrid';
 import ProductFilters from '@/components/product/ProductFilters';
 import ProductSort from '@/components/product/ProductSort';
-import LoadingState from '@/components/common/LoadingState';
+import LoadingState, { ListingPageSkeleton } from '@/components/common/LoadingState';
 import Button from '@/components/common/Button';
 import EmptyState from '@/components/common/EmptyState';
 import { Badge } from '@/components/ui/badge';
@@ -144,13 +144,7 @@ export default function Collection() {
     });
   }
 
-  if (loading) {
-    return (
-      <div className="container py-20 px-6 text-center">
-        <p className="text-muted-subtle">Loading department products...</p>
-      </div>
-    );
-  }
+  if (loading) return <ListingPageSkeleton />;
 
   if (!collection) {
     return (

@@ -10,11 +10,18 @@ export interface CartVariantInput {
 
 export interface CartStoreState {
   cartLines: CartLine[];
+  /** Coupon entered in the cart; kept in memory only (the legacy storage format holds lines only). */
+  couponCode: string;
+  setCouponCode: (code: string) => void;
   addItem: (productId: string, variant?: CartVariantInput, quantity?: number) => void;
   updateQuantity: (lineId: string, quantity: number) => void;
   removeItem: (lineId: string) => void;
   clearCart: () => void;
 }
+
+/** The API rejects quantities above 99 per line. */
+const MAX_LINE_QUANTITY = 99;
+const clampQuantity = (quantity: number) => Math.min(MAX_LINE_QUANTITY, Math.max(1, quantity));
 
 export function generateCartLineId(productId: string, color = '', size = ''): string {
   const normColor = (color || 'default').toLowerCase().trim();
@@ -23,7 +30,7 @@ export function generateCartLineId(productId: string, color = '', size = ''): st
 }
 
 /**
- * Keeps localStorage key `aura_premium_cart_v1` in its exact legacy CartLine[] array format
+ * Keeps localStorage key `aura_premium_cart_v2` (v2: product ids changed) in its exact legacy CartLine[] array format
  * so carts saved prior to migration continue to load and persist cleanly.
  */
 const legacyCartStorage: StateStorage = {
@@ -68,6 +75,8 @@ export const useCartStore = create<CartStoreState>()(
   persist(
     (set) => ({
       cartLines: [],
+      couponCode: '',
+      setCouponCode: (code) => set({ couponCode: code.trim().toUpperCase() }),
       addItem: (productId, variant = {}, quantity = 1) => {
         set((state) => {
           const color = variant.color || '';
@@ -80,7 +89,7 @@ export const useCartStore = create<CartStoreState>()(
             const newQty = updated[existingIndex].quantity + quantity;
             updated[existingIndex] = {
               ...updated[existingIndex],
-              quantity: Math.max(1, newQty),
+              quantity: clampQuantity(newQty),
             };
             return { cartLines: updated };
           }
@@ -93,7 +102,7 @@ export const useCartStore = create<CartStoreState>()(
                 productId,
                 color,
                 size,
-                quantity: Math.max(1, quantity),
+                quantity: clampQuantity(quantity),
                 addedAt: Date.now(),
               },
             ],
@@ -107,7 +116,7 @@ export const useCartStore = create<CartStoreState>()(
           }
           return {
             cartLines: state.cartLines.map((line) =>
-              line.lineId === lineId ? { ...line, quantity: Math.max(1, quantity) } : line
+              line.lineId === lineId ? { ...line, quantity: clampQuantity(quantity) } : line
             ),
           };
         });
@@ -117,7 +126,7 @@ export const useCartStore = create<CartStoreState>()(
           cartLines: state.cartLines.filter((line) => line.lineId !== lineId),
         }));
       },
-      clearCart: () => set({ cartLines: [] }),
+      clearCart: () => set({ cartLines: [], couponCode: '' }),
     }),
     {
       name: STORAGE_KEYS.CART,

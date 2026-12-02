@@ -10,6 +10,13 @@ export interface ProductGridProps {
   onResetFilters?: () => void;
 }
 
+/** Grid classes shared with the product skeleton grid so loading and loaded layouts match. */
+export function productGridClass(columns: 3 | 4 = 3): string {
+  return columns === 4
+    ? 'grid grid-cols-4 max-widegrid:grid-cols-3 max-tablet:grid-cols-2 max-fold:grid-cols-1 gap-6'
+    : 'grid grid-cols-3 max-nav:grid-cols-2 max-smgrid:grid-cols-1 gap-6 max-nav:gap-4';
+}
+
 export default function ProductGrid({
   products = [],
   columns = 3,
@@ -29,13 +36,8 @@ export default function ProductGrid({
     );
   }
 
-  const gridClass =
-    columns === 4
-      ? 'grid grid-cols-4 max-widegrid:grid-cols-3 max-tablet:grid-cols-2 max-fold:grid-cols-1 gap-6'
-      : 'grid grid-cols-3 max-nav:grid-cols-2 max-smgrid:grid-cols-1 gap-6 max-nav:gap-4';
-
   return (
-    <div className={gridClass}>
+    <div className={productGridClass(columns)}>
       {products.map((product) => (
         <ProductCard key={product.id} product={product} />
       ))}

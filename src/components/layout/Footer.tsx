@@ -1,12 +1,13 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { MapPin, Mail, Send, ExternalLink } from 'lucide-react';
+import { MapPin, Mail, Send } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { useCurrency } from '@/hooks/useCurrency';
-import { SHIPPING_METHODS } from '@/services/orderService';
-import { storeConfig } from '@/data/storeConfig';
+import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { validateNewsletterEmail } from '@/lib/validation';
+import { apiErrorMessage } from '@/lib/api';
+import { useNewsletterSubscription, useBootstrap } from '@/queries/useStoreQueries';
 import Button from '@/components/common/Button';
 import BrandLogo from '@/components/common/BrandLogo';
 import { Input } from '@/components/ui/input';
@@ -14,10 +15,13 @@ import { FieldError } from '@/components/ui/field';
 
 export default function Footer() {
   const { showToast } = useToast();
-  const { currency, formatPrice } = useCurrency();
+  const { currency } = useCurrency();
+  const freeShippingThreshold = useFreeShippingThreshold();
+  const { store } = useBootstrap();
   const [email, setEmail] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
   const [emailError, setEmailError] = useState('');
+  const newsletter = useNewsletterSubscription('footer');
 
   const handleNewsletterSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -28,9 +32,14 @@ export default function Footer() {
     }
 
     setEmailError('');
-    setNewsletterSubscribed(true);
-    showToast('Thank you for subscribing to Krisal Handicraft updates.');
-    setEmail('');
+    newsletter.mutate(email.trim(), {
+      onSuccess: (res) => {
+        setNewsletterSubscribed(true);
+        showToast(res.message);
+        setEmail('');
+      },
+      onError: (err) => setEmailError(apiErrorMessage(err, 'email')),
+    });
   };
 
   return (
@@ -48,23 +57,15 @@ export default function Footer() {
               <BrandLogo size="lg" />
             </Link>
             <p className="text-[0.84375rem] text-muted-foreground max-w-[320px] leading-[1.6] mb-3.5">
-              Krisal Handicraft (FullMoonChakra) — authentic Nepalese singing bowls, 7-chakra sets, Himalayan gongs, and ritual meditation tools handcrafted in Kathmandu.
+              Krisal Handicraft — authentic Nepalese singing bowls, 7-chakra sets, Himalayan gongs, and ritual meditation tools handcrafted in Kathmandu.
             </p>
             <div className="text-[0.8125rem] text-muted-foreground flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5">
-                <MapPin size={14} className="text-accent-text shrink-0" /> {storeConfig.location}
+                <MapPin size={14} className="text-accent-text shrink-0" /> {store.location}
               </span>
               <span className="flex items-center gap-1.5">
-                <Mail size={14} className="text-accent-text shrink-0" /> {storeConfig.contact.email}
+                <Mail size={14} className="text-accent-text shrink-0" /> {store.contact.email}
               </span>
-              <a
-                href={storeConfig.etsyShopUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-accent-text font-semibold mt-0.5 hover:underline"
-              >
-                FullMoonChakra on Etsy <ExternalLink size={12} />
-              </a>
             </div>
           </div>
 
@@ -129,7 +130,7 @@ export default function Footer() {
                   onClick={(e) => {
                     e.preventDefault();
                     showToast(
-                      `Free worldwide delivery on orders over ${formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })}.`
+                      `Free worldwide delivery on orders over ${freeShippingThreshold}.`
                     );
                   }}
                   className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150"
@@ -139,7 +140,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href={storeConfig.contact.socialLinks.instagram}
+                  href={store.contact.socialLinks.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150"
@@ -149,7 +150,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href={storeConfig.contact.socialLinks.facebook}
+                  href={store.contact.socialLinks.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150"
@@ -189,7 +190,12 @@ export default function Footer() {
                     className="flex-1 py-2 px-2.5"
                     aria-label="Email for newsletter"
                   />
-                  <Button type="submit" variant="primary" className="py-2 px-3.5">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    className="py-2 px-3.5"
+                    loading={newsletter.isPending}
+                  >
                     <Send size={14} />
                   </Button>
                 </div>
@@ -202,7 +208,7 @@ export default function Footer() {
         {/* Footer Bottom */}
         <div className="flex items-center justify-between flex-wrap gap-2 pt-4 border-t border-border-subtle text-[0.75rem] text-muted-foreground">
           <div>
-            &copy; {new Date().getFullYear()} Krisal Handicraft · FullMoonChakra. Handcrafted in Kathmandu, Nepal.
+            &copy; {new Date().getFullYear()} Krisal Handicraft. Handcrafted in Kathmandu, Nepal.
           </div>
           <div className="flex items-center gap-4">
             <span>Currency: {currency}</span>

@@ -1,30 +1,33 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowRight, Truck, ShieldCheck, Music, Star, Sparkles, ExternalLink } from 'lucide-react';
-import { SHIPPING_METHODS } from '@/services/orderService';
+import { ArrowRight, Truck, ShieldCheck, Music, Star, Sparkles } from 'lucide-react';
 import { useBestsellersQuery, useProductsQuery } from '@/queries/useProductQueries';
-import { mockCollections } from '@/data/mockCollections';
-import { storeConfig } from '@/data/storeConfig';
+import { useCollectionsQuery } from '@/queries/useCategoryQueries';
+import { useBootstrap, useNewsletterSubscription, useReviewsQuery } from '@/queries/useStoreQueries';
+import { apiErrorMessage } from '@/lib/api';
 import heroSingingBowlImg from '@/assets/images/hero_singing_bowl_1794811478741.jpg';
 import ProductGrid from '@/components/product/ProductGrid';
 import Button from '@/components/common/Button';
 import LoadingState from '@/components/common/LoadingState';
-import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
 import { useToast } from '@/hooks/useToast';
-import { useCurrency } from '@/hooks/useCurrency';
+import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { validateNewsletterEmail } from '@/lib/validation';
-import { cn } from '@/lib/utils';
 
 export default function Home() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { formatPrice } = useCurrency();
+  const freeShippingThreshold = useFreeShippingThreshold();
 
   const { data: bestRes, isLoading: bestLoading } = useBestsellersQuery(4);
   const { data: newestRes, isLoading: newestLoading } = useProductsQuery({ sort: 'newest' });
+
+  const { store } = useBootstrap();
+  const collections = useCollectionsQuery(true).data?.collections ?? [];
+  const reviews = useReviewsQuery(true, 3).data?.reviews ?? [];
+  const newsletter = useNewsletterSubscription('home');
 
   const bestsellers = bestRes?.products ?? [];
   const featuredProducts = (newestRes?.products ?? []).slice(0, 4);
@@ -42,9 +45,14 @@ export default function Home() {
       return;
     }
     setNewsError('');
-    setNewsSuccess(true);
-    showToast('Thank you for joining the Krisal Handicraft atelier list.');
-    setNewsEmail('');
+    newsletter.mutate(newsEmail.trim(), {
+      onSuccess: (res) => {
+        setNewsSuccess(true);
+        showToast(res.message);
+        setNewsEmail('');
+      },
+      onError: (err) => setNewsError(apiErrorMessage(err, 'email')),
+    });
   };
 
   return (
@@ -55,7 +63,7 @@ export default function Home() {
         aria-label="Welcome Showcase"
       >
         <img
-          src={heroSingingBowlImg}
+          src={store.brandAssets.heroImage || heroSingingBowlImg}
           alt="Handcrafted Nepalese hammered bronze singing bowls arranged on stone with wooden mallets"
           className="absolute inset-0 w-full h-full object-cover object-center z-[1]"
           loading="eager"
@@ -67,13 +75,13 @@ export default function Home() {
 
         <div className="relative z-[3] max-w-[680px] text-center py-11 px-4">
           <div className="text-[0.75rem] tracking-[0.14em] uppercase text-accent-text mb-1 font-bold">
-            {storeConfig.hero.kicker}
+            {store.hero.kicker}
           </div>
           <h1 className="font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.15] font-medium mb-2 text-foreground text-balance">
-            {storeConfig.hero.title}
+            {store.hero.title}
           </h1>
           <p className="text-[clamp(0.9375rem,1.4vw,1.0625rem)] text-muted-foreground leading-[1.6] max-w-[520px] mx-auto mb-6 text-balance">
-            {storeConfig.hero.subtitle}
+            {store.hero.subtitle}
           </p>
           <div className="flex items-center justify-center flex-wrap gap-3">
             <Button
@@ -110,7 +118,7 @@ export default function Home() {
                 </h4>
                 <p className="text-[0.75rem] text-muted-foreground">
                   Complimentary insured courier shipping on orders over{' '}
-                  {formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })}.
+                  {freeShippingThreshold}.
                 </p>
               </div>
             </div>
@@ -143,10 +151,10 @@ export default function Home() {
               <Star size={24} className="text-accent-text shrink-0" />
               <div>
                 <h4 className="font-sans text-[0.84375rem] font-semibold text-foreground mb-0.5">
-                  {storeConfig.metrics.rating} ★ Collector Rating
+                  {store.metrics.rating} ★ Collector Rating
                 </h4>
                 <p className="text-[0.75rem] text-muted-foreground">
-                  Verified reviews across {storeConfig.metrics.totalListingsCount} handcrafted listings.
+                  Verified reviews across {store.metrics.totalListingsCount} handcrafted listings.
                 </p>
               </div>
             </div>
@@ -159,7 +167,7 @@ export default function Home() {
         <div className="container">
           <div className="text-center mb-7">
             <span className="uppercase-tracking text-accent-text">
-              FullMoonChakra · Atelier Sections
+              Atelier Sections
             </span>
             <h2 id="categories-heading" className="mt-1">
               Explore By Tradition
@@ -167,7 +175,7 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-3 max-lglayout:grid-cols-2 max-cards:grid-cols-1 gap-4 mt-6">
-            {mockCollections.map((col) => (
+            {collections.map((col) => (
               <Link
                 key={col.id}
                 to="/shop"
@@ -215,7 +223,7 @@ export default function Home() {
           </div>
 
           {loading ? (
-            <LoadingState count={4} />
+            <LoadingState count={4} columns={4} />
           ) : (
             <ProductGrid products={bestsellers} columns={4} />
           )}
@@ -227,14 +235,14 @@ export default function Home() {
         <div className="container">
           <div className="bg-gradient-to-br from-[#111111] to-[#241F1A] text-white rounded-lg p-[clamp(28px,5vw,48px)] flex flex-col items-center text-center shadow-lg">
             <span className="inline-flex items-center gap-1.5 text-[0.75rem] uppercase tracking-[0.1em] font-bold text-accent mb-2.5">
-              <Sparkles size={16} /> {storeConfig.promotion.announcementTitle} ·{' '}
-              {storeConfig.promotion.bannerHeadline}
+              <Sparkles size={16} /> {store.promotion.announcementTitle} ·{' '}
+              {store.promotion.bannerHeadline}
             </span>
             <h2 className="text-[clamp(1.75rem,3.5vw,2.4rem)] text-white mb-3">
               Each Singing Bowl Carries Its Own Story
             </h2>
             <p className="max-w-[640px] text-[#E5DFD5] text-[0.95rem] leading-[1.6] mb-6">
-              {storeConfig.promotion.announcementText} Enjoy 30% seasonal savings across our Kathmandu studio catalog with complimentary protective shipping.
+              {store.promotion.announcementText} Enjoy 30% seasonal savings across our Kathmandu studio catalog with complimentary protective shipping.
             </p>
             <div className="flex items-center justify-center flex-wrap gap-3">
               <Button
@@ -245,17 +253,6 @@ export default function Home() {
               >
                 Browse Full Catalog <ArrowRight size={15} />
               </Button>
-              <a
-                href={storeConfig.etsyShopUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(
-                  buttonVariants({ variant: 'dark', size: 'lg' }),
-                  'bg-white/10 text-white border border-white/25 hover:not-disabled:bg-white/15'
-                )}
-              >
-                Visit FullMoonChakra on Etsy <ExternalLink size={14} />
-              </a>
             </div>
           </div>
         </div>
@@ -274,12 +271,12 @@ export default function Home() {
               search={{ sort: 'newest' }}
               className="flex items-center gap-1 text-[0.84375rem] text-accent-text font-semibold hover:underline"
             >
-              Explore All 41 Offerings <ArrowRight size={14} />
+              Explore All {newestRes?.total ?? ''} Offerings <ArrowRight size={14} />
             </Link>
           </div>
 
           {loading ? (
-            <LoadingState count={4} />
+            <LoadingState count={4} columns={4} />
           ) : (
             <ProductGrid products={featuredProducts} columns={4} />
           )}
@@ -287,48 +284,50 @@ export default function Home() {
       </section>
 
       {/* 7. Verified Reviews & Kathmandu Artisans Highlight */}
-      <section
-        className="pt-9 pb-14 bg-background-subtle border-t border-border-subtle"
-        aria-labelledby="reviews-heading"
-      >
-        <div className="container">
-          <div className="text-center mb-7">
-            <span className="uppercase-tracking text-accent-text">
-              Verified Collector Feedback
-            </span>
-            <h2 id="reviews-heading" className="mt-1">
-              Trusted by Sound Healers Worldwide
-            </h2>
-          </div>
+      {reviews.length > 0 && (
+        <section
+          className="pt-9 pb-14 bg-background-subtle border-t border-border-subtle"
+          aria-labelledby="reviews-heading"
+        >
+          <div className="container">
+            <div className="text-center mb-7">
+              <span className="uppercase-tracking text-accent-text">
+                Verified Collector Feedback
+              </span>
+              <h2 id="reviews-heading" className="mt-1">
+                Trusted by Sound Healers Worldwide
+              </h2>
+            </div>
 
-          <div className="grid grid-cols-3 max-lglayout:grid-cols-2 max-cards:grid-cols-1 gap-5">
-            {storeConfig.reviews.slice(0, 3).map((rev) => (
-              <article
-                key={rev.id}
-                className="bg-card border border-border rounded-md p-5 flex flex-col justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-accent-text font-bold text-[0.875rem]">
-                      {'★'.repeat(rev.rating)}
-                    </span>
-                    <span className="text-[0.75rem] text-muted-subtle">{rev.date}</span>
+            <div className="grid grid-cols-3 max-lglayout:grid-cols-2 max-cards:grid-cols-1 gap-5">
+              {reviews.map((rev) => (
+                <article
+                  key={rev.id}
+                  className="bg-card border border-border rounded-md p-5 flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-accent-text font-bold text-[0.875rem]">
+                        {'★'.repeat(rev.rating)}
+                      </span>
+                      <span className="text-[0.75rem] text-muted-subtle">{rev.date}</span>
+                    </div>
+                    <p className="text-[0.875rem] text-foreground leading-[1.6]">
+                      “{rev.comment}”
+                    </p>
                   </div>
-                  <p className="text-[0.875rem] text-foreground leading-[1.6]">
-                    “{rev.comment}”
-                  </p>
-                </div>
-                <div className="border-t border-border-subtle pt-2.5">
-                  <div className="text-[0.8125rem] font-bold text-foreground">{rev.author}</div>
-                  <div className="text-[0.75rem] text-muted-subtle whitespace-nowrap overflow-hidden text-ellipsis">
-                    {rev.productTitle}
+                  <div className="border-t border-border-subtle pt-2.5">
+                    <div className="text-[0.8125rem] font-bold text-foreground">{rev.author}</div>
+                    <div className="text-[0.75rem] text-muted-subtle whitespace-nowrap overflow-hidden text-ellipsis">
+                      {rev.productTitle}
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 8. Newsletter Signup */}
       <section
@@ -365,7 +364,7 @@ export default function Home() {
                 className="flex-1 py-2.5 px-3.5"
                 aria-label="Email address for newsletter"
               />
-              <Button type="submit" variant="primary" size="md">
+              <Button type="submit" variant="primary" size="md" loading={newsletter.isPending}>
                 Subscribe
               </Button>
             </form>

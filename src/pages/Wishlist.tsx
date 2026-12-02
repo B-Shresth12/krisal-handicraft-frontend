@@ -1,11 +1,16 @@
 import { Heart, Trash2 } from 'lucide-react';
 import { useWishlist } from '@/hooks/useWishlist';
+import { useProductsByIdsQuery } from '@/queries/useProductQueries';
 import Breadcrumbs from '@/components/common/Breadcrumbs';
 import ProductGrid from '@/components/product/ProductGrid';
 import EmptyState from '@/components/common/EmptyState';
+import LoadingState from '@/components/common/LoadingState';
 
 export default function Wishlist() {
-  const { wishlistProducts, wishlistCount, clearWishlist } = useWishlist();
+  const { wishlistIds, wishlistCount, clearWishlist } = useWishlist();
+  const { data, isLoading } = useProductsByIdsQuery(wishlistIds);
+  // Previous results stay visible while refetching; hide pieces that were just removed.
+  const wishlistProducts = (data?.products ?? []).filter((p) => wishlistIds.includes(p.id));
 
   return (
     <div className="container pt-8 pb-20">
@@ -38,6 +43,8 @@ export default function Wishlist() {
           actionLabel="Browse Catalog"
           actionTo="/shop"
         />
+      ) : isLoading ? (
+        <LoadingState count={Math.min(wishlistCount, 4)} columns={4} />
       ) : (
         <ProductGrid products={wishlistProducts} columns={4} />
       )}

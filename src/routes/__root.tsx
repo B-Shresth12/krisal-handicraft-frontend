@@ -1,12 +1,17 @@
-import { useEffect } from 'react';
-import { createRootRouteWithContext, Outlet, type ErrorComponentProps } from '@tanstack/react-router';
+import {
+  createRootRouteWithContext,
+  Outlet,
+  useRouterState,
+  type ErrorComponentProps,
+} from '@tanstack/react-router';
 import type { QueryClient } from '@tanstack/react-query';
 import { AlertCircle } from 'lucide-react';
 import { useCurrencyStore } from '@/stores/currencyStore';
+import { bootstrapQueryOptions } from '@/queries/useStoreQueries';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import CartDrawer from '@/components/cart/CartDrawer';
-import LoadingState from '@/components/common/LoadingState';
+import { ListingPageSkeleton } from '@/components/common/LoadingState';
 import EmptyState from '@/components/common/EmptyState';
 import { Toaster } from '@/components/ui/sonner';
 import NotFound from '@/pages/NotFound';
@@ -16,17 +21,16 @@ export interface RouterContext {
 }
 
 function RootLayout() {
-  useEffect(() => {
-    void useCurrencyStore.getState().detectCurrency();
-  }, []);
+  // Checkout renders its own minimal header and footer (no promo bar, search or nav).
+  const isCheckout = useRouterState({ select: (state) => state.location.pathname === '/checkout' });
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <Header />
+      {!isCheckout && <Header />}
       <main className="flex-1">
         <Outlet />
       </main>
-      <Footer />
+      {!isCheckout && <Footer />}
       <CartDrawer />
       <Toaster />
     </div>
@@ -34,11 +38,7 @@ function RootLayout() {
 }
 
 function RootPending() {
-  return (
-    <div className="container py-16 px-6 max-md:px-4">
-      <LoadingState count={4} />
-    </div>
-  );
+  return <ListingPageSkeleton withFilters={false} />;
 }
 
 function RootError({ error }: ErrorComponentProps) {
@@ -61,6 +61,11 @@ function RootError({ error }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
+  // Store content, currency and shipping/payment methods; every page depends on it.
+  loader: async ({ context: { queryClient } }) => {
+    const bootstrap = await queryClient.ensureQueryData(bootstrapQueryOptions());
+    useCurrencyStore.getState().applyServerCurrency(bootstrap.currency);
+  },
   component: RootLayout,
   notFoundComponent: NotFound,
   pendingComponent: RootPending,

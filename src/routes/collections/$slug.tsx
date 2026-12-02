@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { collectionQueryOptions } from '@/queries/useCategoryQueries';
 import { productsQueryOptions } from '@/queries/useProductQueries';
 import Collection, { type CollectionSearchParams } from '@/pages/Collection';
+import { ListingPageSkeleton } from '@/components/common/LoadingState';
 import type { ProductSortOption } from '@/types/store';
 
 const VALID_SORTS = new Set<ProductSortOption>([
@@ -63,5 +64,6 @@ export const Route = createFileRoute('/collections/$slug')({
         })
       ),
     ]),
+  pendingComponent: () => <ListingPageSkeleton />,
   component: Collection,
 });

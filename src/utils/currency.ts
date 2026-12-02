@@ -1,77 +1,56 @@
 import type { CurrencyCode } from '../types/store';
 
 /**
- * Centralized currency conversion & formatting for Krisal Handicraft
- * Base catalog prices are stored in USD ($).
- * Displays NPR to Nepal IPs and USD to visitors outside Nepal.
+ * Currency formatting for Krisal Handicraft.
+ * Catalog amounts are USD. The API also sends whole-rupee NPR amounts (`priceNpr`, `totalsNpr`, ...)
+ * that include admin NPR overrides: pass them as `npr` instead of converting client-side.
+ * The USD→NPR rate comes from `/bootstrap` (`currency.usdToNprRate`).
  */
 
 export const CURRENCY_USD: CurrencyCode = 'USD';
 export const CURRENCY_NPR: CurrencyCode = 'NPR';
-export const USD_TO_NPR_RATE = 135;
-
-export const CURRENCY_CODE: CurrencyCode = 'USD';
-export const CURRENCY_SYMBOL = '$';
+/** Used only until `/bootstrap` delivers the store's configured rate. */
+export const DEFAULT_USD_TO_NPR_RATE = 135;
 
 export interface FormatCurrencyOptions {
   forceDecimals?: boolean;
-  alreadyConverted?: boolean;
+  /** Server-computed NPR amount, shown as-is when the display currency is NPR. */
+  npr?: number | null;
 }
 
-/**
- * Convert a base USD amount into the target display currency
- */
-export function convertFromUsd(
-  usdAmount: number | string | null | undefined,
-  currency: CurrencyCode = CURRENCY_USD
-): number {
+type Amount = number | string | null | undefined;
+
+export function convertFromUsd(usdAmount: Amount, currency: CurrencyCode, rate: number): number {
   const numeric = Number(usdAmount);
   if (Number.isNaN(numeric)) return 0;
-  if (currency === CURRENCY_NPR) {
-    return Math.round(numeric * USD_TO_NPR_RATE);
-  }
+  if (currency === CURRENCY_NPR) return Math.round(numeric * rate);
   return Number(numeric.toFixed(2));
 }
 
-/**
- * Convert a display currency amount back into base USD
- */
-export function convertToUsd(
-  displayAmount: number | string | null | undefined,
-  currency: CurrencyCode = CURRENCY_USD
-): number {
+export function convertToUsd(displayAmount: Amount, currency: CurrencyCode, rate: number): number {
   const numeric = Number(displayAmount);
   if (Number.isNaN(numeric)) return 0;
-  if (currency === CURRENCY_NPR) {
-    return Number((numeric / USD_TO_NPR_RATE).toFixed(2));
-  }
+  if (currency === CURRENCY_NPR) return Number((numeric / rate).toFixed(2));
   return Number(numeric.toFixed(2));
 }
 
-/**
- * Format a base USD amount into either USD ($) or NPR (NPR )
- */
+/** Format a USD amount (or its server NPR equivalent) in the display currency. */
 export function formatCurrency(
-  usdAmount: number | string | null | undefined,
-  currency: CurrencyCode = CURRENCY_USD,
+  usdAmount: Amount,
+  currency: CurrencyCode,
+  rate: number,
   options: FormatCurrencyOptions = {}
 ): string {
-  const { forceDecimals = true, alreadyConverted = false } = options;
+  const { forceDecimals = true, npr } = options;
   const numeric = Number(usdAmount);
 
-  if (typeof numeric !== 'number' || Number.isNaN(numeric)) {
-    return currency === CURRENCY_NPR ? 'NPR 0' : '$0.00';
-  }
-
   if (currency === CURRENCY_NPR) {
-    const nprAmount = alreadyConverted ? Math.round(numeric) : convertFromUsd(numeric, CURRENCY_NPR);
-    const formattedNpr = new Intl.NumberFormat('en-IN', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(nprAmount);
-    return `NPR ${formattedNpr}`;
+    const nprAmount =
+      typeof npr === 'number' ? Math.round(npr) : Number.isNaN(numeric) ? 0 : Math.round(numeric * rate);
+    return `NPR ${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(nprAmount)}`;
   }
 
+  if (Number.isNaN(numeric)) return '$0.00';
   const hasDecimals = forceDecimals || Math.round(numeric * 100) % 100 !== 0;
   const formattedUsd = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: hasDecimals ? 2 : 0,
@@ -80,7 +59,3 @@ export function formatCurrency(
 
   return `$${formattedUsd}`;
 }
-
-export const formatPrice = formatCurrency;
-export const toDisplayAmount = convertFromUsd;
-export const toUsdAmount = convertToUsd;

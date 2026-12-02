@@ -1,21 +1,29 @@
 import { Link } from '@tanstack/react-router';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { useCurrency } from '@/hooks/useCurrency';
-import type { EnrichedCartItem } from '@/types/store';
+import type { CartIssue, EnrichedCartItem } from '@/types/store';
 
 export interface CartItemProps {
   item: EnrichedCartItem;
   onUpdateQuantity: (lineId: string, quantity: number) => void;
   onRemove: (lineId: string) => void;
   onNavigate?: () => void;
+  /** Stock/option problem reported by the cart quote for this line. */
+  issue?: CartIssue;
 }
 
-export default function CartItem({ item, onUpdateQuantity, onRemove, onNavigate }: CartItemProps) {
+export default function CartItem({
+  item,
+  onUpdateQuantity,
+  onRemove,
+  onNavigate,
+  issue,
+}: CartItemProps) {
   const { formatPrice } = useCurrency();
 
   if (!item || !item.product) return null;
 
-  const { product, color, size, quantity, lineId, price } = item;
+  const { product, color, size, quantity, lineId, price, priceNpr } = item;
 
   return (
     <div className="grid grid-cols-[74px_1fr_auto] gap-4 pb-4 border-b border-border-subtle items-center">
@@ -52,13 +60,19 @@ export default function CartItem({ item, onUpdateQuantity, onRemove, onNavigate 
         )}
 
         <div className="text-[0.875rem] font-bold text-foreground tabular-nums mt-0.5">
-          {formatPrice(price * quantity)}
+          {formatPrice(price * quantity, { npr: priceNpr * quantity })}
           {quantity > 1 && (
             <span className="text-[0.6875rem] text-muted-subtle ml-1.5 font-normal">
-              ({formatPrice(price)} each)
+              ({formatPrice(price, { npr: priceNpr })} each)
             </span>
           )}
         </div>
+
+        {issue && (
+          <p className="text-[0.75rem] text-error font-medium mt-0.5" role="alert">
+            {issue.message}
+          </p>
+        )}
 
         {/* Stepper & Remove */}
         <div className="flex items-center gap-2.5 mt-1.5">

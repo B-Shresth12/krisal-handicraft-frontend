@@ -1,19 +1,20 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ShoppingBag, ArrowLeft, Trash2 } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
-import { useCurrency } from '@/hooks/useCurrency';
-import { SHIPPING_METHODS } from '@/services/orderService';
+import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import Breadcrumbs from '@/components/common/Breadcrumbs';
 import CartItem from '@/components/cart/CartItem';
 import CartSummary from '@/components/cart/CartSummary';
 import EmptyState from '@/components/common/EmptyState';
+import { CartLinesSkeleton } from '@/components/common/LoadingState';
 
 export default function Cart() {
   const navigate = useNavigate();
-  const { formatPrice } = useCurrency();
-  const { items, cartCount, subtotal, updateQuantity, removeItem, clearCart } = useCart();
+  const freeShippingThreshold = useFreeShippingThreshold();
+  const { cartLines, items, issues, cartCount, pricingError, updateQuantity, removeItem, clearCart } =
+    useCart();
 
-  if (items.length === 0) {
+  if (cartLines.length === 0) {
     return (
       <div className="container py-16 px-6 max-md:px-4">
         <Breadcrumbs items={[{ label: 'Shopping Bag' }]} />
@@ -52,16 +53,25 @@ export default function Cart() {
       <div className="grid grid-cols-[1.5fr_1fr] gap-9 items-start max-filter:grid-cols-1 max-filter:gap-8">
         {/* Cart Items Column */}
         <div className="bg-white border border-border rounded-sm p-6 max-xs:p-4">
-          <div className="flex flex-col gap-4">
-            {items.map((item) => (
-              <CartItem
-                key={item.lineId}
-                item={item}
-                onUpdateQuantity={updateQuantity}
-                onRemove={removeItem}
-              />
-            ))}
-          </div>
+          {pricingError ? (
+            <p className="text-[0.875rem] text-error" role="alert">
+              {pricingError.message}
+            </p>
+          ) : items.length === 0 ? (
+            <CartLinesSkeleton count={cartLines.length} />
+          ) : (
+            <div className="flex flex-col gap-4">
+              {items.map((item) => (
+                <CartItem
+                  key={item.lineId}
+                  item={item}
+                  onUpdateQuantity={updateQuantity}
+                  onRemove={removeItem}
+                  issue={issues.find((issue) => issue.lineId === item.lineId)}
+                />
+              ))}
+            </div>
+          )}
 
           <div className="flex items-center justify-between flex-wrap mt-6 pt-4 border-t border-border-subtle gap-3">
             <Link
@@ -73,7 +83,7 @@ export default function Cart() {
 
             <span className="text-[0.75rem] text-muted-subtle">
               Handcrafted in Kathmandu · Free worldwide delivery over{' '}
-              {formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })}
+              {freeShippingThreshold}
             </span>
           </div>
         </div>
@@ -81,7 +91,6 @@ export default function Cart() {
         {/* Order Summary Column */}
         <div>
           <CartSummary
-            subtotal={subtotal}
             onProceedToCheckout={() => void navigate({ to: '/checkout' })}
           />
         </div>

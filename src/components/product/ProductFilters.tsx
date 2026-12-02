@@ -1,21 +1,10 @@
 import { RotateCcw, Check } from 'lucide-react';
 import { useCurrency } from '@/hooks/useCurrency';
+import { useCategoriesQuery } from '@/queries/useCategoryQueries';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import type { CategoryItem, ProductFiltersState } from '@/types/store';
-
-export const CATEGORIES: CategoryItem[] = [
-  { id: 'all', name: 'All Offerings', slug: 'all' },
-  { id: 'chakra-set', name: 'Chakra Sets', slug: 'chakra-set' },
-  { id: 'full-moon-bowl', name: 'Full Moon Bowls', slug: 'full-moon-bowl' },
-  { id: 'gong', name: 'Himalayan Gongs', slug: 'gong' },
-  { id: 'special-hand-carving', name: 'Hand-Carved Bowls', slug: 'special-hand-carving' },
-  { id: 'special-laser-carving', name: 'Laser-Carved & Thangka', slug: 'special-laser-carving' },
-  { id: 'antique-item', name: 'Antique & Vintage', slug: 'antique-item' },
-  { id: 'black-bowl', name: 'Black & Therapy Bowls', slug: 'black-bowl' },
-  { id: 'tingsha', name: 'Tingsha & Prayer Wheels', slug: 'tingsha' },
-];
+import type { ProductFiltersState } from '@/types/store';
 
 export interface ProductFiltersProps {
   filters?: ProductFiltersState;
@@ -33,6 +22,7 @@ export default function ProductFilters({
   className = '',
 }: ProductFiltersProps) {
   const { currency, formatPrice, toDisplayAmount, toUsdAmount } = useCurrency();
+  const categories = useCategoriesQuery().data?.categories ?? [];
 
   const currentCategory = filters.category || 'all';
   const currentMinPrice = filters.minPrice ?? '';
@@ -118,7 +108,7 @@ export default function ProductFilters({
             Shop Section
           </h4>
           <ul className="flex flex-col gap-2 list-none p-0 m-0">
-            {CATEGORIES.map((cat) => {
+            {categories.map((cat) => {
               const isSelected =
                 (cat.slug === 'all' && (!currentCategory || currentCategory === 'all')) ||
                 currentCategory === cat.slug;

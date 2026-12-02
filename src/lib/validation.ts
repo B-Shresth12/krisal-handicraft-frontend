@@ -19,9 +19,6 @@ export interface CheckoutFormValues {
   billingCountry: string;
   deliveryMethod: ShippingMethodId;
   paymentMethod: PaymentMethodId;
-  simCardName: string;
-  simCardNumber: string;
-  simCardExpiry: string;
 }
 
 export type CheckoutFieldName = keyof CheckoutFormValues;
@@ -86,7 +83,7 @@ export function validateCheckoutField(
       return undefined;
     }
     case 'deliveryMethod': {
-      if (values.deliveryMethod !== 'standard' && values.deliveryMethod !== 'express') {
+      if (!values.deliveryMethod) {
         return 'Please select a delivery method.';
       }
       return undefined;
@@ -119,12 +116,6 @@ export function validateCheckoutField(
       }
       return undefined;
     }
-    case 'simCardName': {
-      if (values.paymentMethod === 'card' && values.simCardName.trim().length < 2) {
-        return 'Name on card is required for demo simulation.';
-      }
-      return undefined;
-    }
     default:
       return undefined;
   }
@@ -145,7 +136,6 @@ const VALIDATION_FIELD_ORDER: CheckoutFieldName[] = [
   'billingAddress',
   'billingCity',
   'paymentMethod',
-  'simCardName',
 ];
 
 export function validateCheckoutForm(values: CheckoutFormValues): {

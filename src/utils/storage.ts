@@ -3,8 +3,8 @@
  */
 
 export const STORAGE_KEYS = {
-  CART: 'aura_premium_cart_v1',
-  WISHLIST: 'aura_premium_wishlist_v1',
+  CART: 'aura_premium_cart_v2',
+  WISHLIST: 'aura_premium_wishlist_v2',
   CHECKOUT_DRAFT: 'aura_premium_checkout_v1',
 } as const;
 

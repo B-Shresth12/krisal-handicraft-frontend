@@ -1,17 +1,40 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useShallow } from 'zustand/react/shallow';
-import { mockProducts } from '@/data/mockProducts';
+import { queryKeys } from '@/queries/queryKeys';
 import { orderService } from '@/services/orderService';
 import { useCartStore, type CartVariantInput } from '@/stores/cartStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { CartLine, EnrichedCartItem, OrderTotals } from '@/types/store';
+import type {
+  AppliedCoupon,
+  CartIssue,
+  CartLine,
+  CartQuoteRequest,
+  EnrichedCartItem,
+  OrderTotals,
+  OrderTotalsNpr,
+  ShippingMethodId,
+} from '@/types/store';
+
+export interface CartPricingOptions {
+  deliveryMethod?: ShippingMethodId;
+  country?: string;
+}
 
 export interface CartFacadeValue {
   cartLines: CartLine[];
+  /** Server-priced lines. Quantities mirror the local cart so steppers react instantly. */
   items: EnrichedCartItem[];
   cartCount: number;
-  subtotal: number;
-  pricingSummary: OrderTotals;
+  /** Null while the cart is empty or the first quote is loading. */
+  totals: OrderTotals | null;
+  totalsNpr: OrderTotalsNpr | null;
+  couponCode: string;
+  coupon: AppliedCoupon | null;
+  couponError: string | null;
+  issues: CartIssue[];
+  isPricing: boolean;
+  pricingError: Error | null;
   isCartOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
@@ -19,18 +42,23 @@ export interface CartFacadeValue {
   updateQuantity: (lineId: string, quantity: number) => void;
   removeItem: (lineId: string) => void;
   clearCart: () => void;
+  applyCoupon: (code: string) => void;
+  removeCoupon: () => void;
 }
 
-export function useCart(): CartFacadeValue {
-  const { cartLines, addItem, updateQuantity, removeItem, clearCart } = useCartStore(
-    useShallow((s) => ({
-      cartLines: s.cartLines,
-      addItem: s.addItem,
-      updateQuantity: s.updateQuantity,
-      removeItem: s.removeItem,
-      clearCart: s.clearCart,
-    }))
-  );
+export function useCart(options: CartPricingOptions = {}): CartFacadeValue {
+  const { cartLines, couponCode, setCouponCode, addItem, updateQuantity, removeItem, clearCart } =
+    useCartStore(
+      useShallow((s) => ({
+        cartLines: s.cartLines,
+        couponCode: s.couponCode,
+        setCouponCode: s.setCouponCode,
+        addItem: s.addItem,
+        updateQuantity: s.updateQuantity,
+        removeItem: s.removeItem,
+        clearCart: s.clearCart,
+      }))
+    );
 
   const { isCartOpen, openCart, closeCart } = useUiStore(
     useShallow((s) => ({
@@ -40,45 +68,56 @@ export function useCart(): CartFacadeValue {
     }))
   );
 
+  const request: CartQuoteRequest = {
+    items: cartLines,
+    couponCode: couponCode || undefined,
+    deliveryMethod: options.deliveryMethod,
+    country: options.country,
+  };
+
+  const quoteQuery = useQuery({
+    queryKey: queryKeys.cart.quote(request),
+    queryFn: () => orderService.quoteCart(request),
+    enabled: cartLines.length > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 30,
+  });
+  const quote = cartLines.length > 0 ? quoteQuery.data : undefined;
+
+  // Products deleted or deactivated in the admin are dropped by the API; drop them locally too.
+  useEffect(() => {
+    if (!quoteQuery.data || quoteQuery.isPlaceholderData) return;
+    const pricedIds = new Set(quoteQuery.data.items.map((item) => item.lineId));
+    for (const issue of quoteQuery.data.issues) {
+      if (issue.code === 'unavailable' && !pricedIds.has(issue.lineId)) removeItem(issue.lineId);
+    }
+  }, [quoteQuery.data, quoteQuery.isPlaceholderData, removeItem]);
+
   const items = useMemo<EnrichedCartItem[]>(() => {
-    return cartLines.reduce<EnrichedCartItem[]>((acc, line) => {
-      const product = mockProducts.find((p) => p.id === line.productId);
-      if (!product) return acc;
-
-      const linePrice = product.price;
-      const lineTotal = linePrice * line.quantity;
-
-      acc.push({
-        ...line,
-        product,
-        price: linePrice,
-        lineTotal,
-      });
-      return acc;
-    }, []);
-  }, [cartLines]);
+    if (!quote) return [];
+    const localQuantity = new Map(cartLines.map((line) => [line.lineId, line.quantity]));
+    return quote.items
+      .filter((item) => localQuantity.has(item.lineId))
+      .map((item) => ({ ...item, quantity: localQuantity.get(item.lineId) ?? item.quantity }));
+  }, [quote, cartLines]);
 
   const cartCount = useMemo(
     () => cartLines.reduce((acc, line) => acc + line.quantity, 0),
     [cartLines]
   );
 
-  const subtotal = useMemo(
-    () => items.reduce((acc, item) => acc + item.lineTotal, 0),
-    [items]
-  );
-
-  const pricingSummary = useMemo(
-    () => orderService.calculateTotals(subtotal, 'standard'),
-    [subtotal]
-  );
-
   return {
     cartLines,
     items,
     cartCount,
-    subtotal,
-    pricingSummary,
+    totals: quote?.totals ?? null,
+    totalsNpr: quote?.totalsNpr ?? null,
+    couponCode,
+    coupon: quote?.coupon ?? null,
+    couponError: quote?.couponError ?? null,
+    issues: quote?.issues ?? [],
+    isPricing: cartLines.length > 0 && quoteQuery.isFetching,
+    pricingError: cartLines.length > 0 ? quoteQuery.error : null,
     isCartOpen,
     openCart,
     closeCart,
@@ -86,5 +125,7 @@ export function useCart(): CartFacadeValue {
     updateQuantity,
     removeItem,
     clearCart,
+    applyCoupon: setCouponCode,
+    removeCoupon: () => setCouponCode(''),
   };
 }

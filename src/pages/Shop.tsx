@@ -2,17 +2,18 @@ import { useCallback, useMemo, useRef } from 'react';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { X, SlidersHorizontal } from 'lucide-react';
 import { useProductsQuery } from '@/queries/useProductQueries';
+import { useCategoriesQuery } from '@/queries/useCategoryQueries';
 import Breadcrumbs from '@/components/common/Breadcrumbs';
 import ProductGrid from '@/components/product/ProductGrid';
-import ProductFilters, { CATEGORIES } from '@/components/product/ProductFilters';
+import ProductFilters from '@/components/product/ProductFilters';
 import ProductSort from '@/components/product/ProductSort';
 import LoadingState from '@/components/common/LoadingState';
 import Button from '@/components/common/Button';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useCurrency } from '@/hooks/useCurrency';
+import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { useUiStore } from '@/stores/uiStore';
-import { SHIPPING_METHODS } from '@/services/orderService';
 import type { ProductFiltersState, ProductSortOption } from '@/types/store';
 
 export interface ShopSearchParams {
@@ -37,6 +38,7 @@ export default function Shop() {
   const search = shopRouteApi.useSearch();
   const navigate = useNavigate({ from: '/shop' });
   const { formatPrice } = useCurrency();
+  const freeShippingThreshold = useFreeShippingThreshold();
   const listTopRef = useRef<HTMLDivElement>(null);
 
   const mobileFilterOpen = useUiStore((s) => s.mobileFilterOpen);
@@ -74,6 +76,7 @@ export default function Shop() {
   const { data, isLoading: loading } = useProductsQuery(filterParams);
   const products = data?.products ?? [];
   const total = data?.total ?? 0;
+  const categories = useCategoriesQuery().data?.categories ?? [];
 
   const scrollToListTop = useCallback(() => {
     requestAnimationFrame(() => {
@@ -122,7 +125,7 @@ export default function Shop() {
     updateQuery({ [key]: '' });
   };
 
-  const categoryMeta = CATEGORIES.find((c) => c.slug === activeCategory);
+  const categoryMeta = categories.find((c) => c.slug === activeCategory);
   const pageTitle = activeSearch
     ? `Results for "${activeSearch}"`
     : categoryMeta && categoryMeta.slug !== 'all'
@@ -135,8 +138,8 @@ export default function Shop() {
 
   const pageDescription =
     categoryMeta && categoryMeta.slug !== 'all'
-      ? `Explore handcrafted instruments in ${categoryMeta.name} crafted in Kathmandu, Nepal with complimentary delivery over ${formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })}.`
-      : 'Browse all 41 handcrafted singing bowls, Full Moon chakra sets, Himalayan gongs, tingsha cymbals, and Tibetan prayer wheels.';
+      ? `Explore handcrafted instruments in ${categoryMeta.name} crafted in Kathmandu, Nepal with complimentary delivery over ${freeShippingThreshold}.`
+      : 'Browse all our handcrafted singing bowls, Full Moon chakra sets, Himalayan gongs, tingsha cymbals, and Tibetan prayer wheels.';
 
   const activeChips: ActiveFilterChip[] = [];
   if (activeCategory && activeCategory !== 'all') {

@@ -82,8 +82,9 @@ export default function ProductCard({ product }: ProductCardProps) {
           <Rating score={product.rating} reviewCount={product.reviewCount} size={12} />
         </div>
 
-        <Link to="/products/$id" params={{ id: product.id }}>
-          <h3 className="font-sans text-[0.9375rem] font-semibold text-foreground mb-1.5 leading-[1.35] transition-colors duration-150 group-hover:text-foreground">
+        <Link to="/products/$id" params={{ id: product.id }} title={product.name}>
+          {/* Two lines max; min-h keeps prices aligned across cards. Full name shows on hover. */}
+          <h3 className="font-sans text-[0.9375rem] font-semibold text-foreground mb-1.5 leading-[1.35] line-clamp-2 min-h-[2.7em] transition-colors duration-150 group-hover:text-foreground">
             {product.name}
           </h3>
         </Link>
@@ -92,14 +93,21 @@ export default function ProductCard({ product }: ProductCardProps) {
           {product.shortDescription}
         </p>
 
-        <div className="flex items-center justify-between mt-auto pt-2 border-t border-border-subtle">
-          <Price price={product.price} originalPrice={product.originalPrice} />
+        <div className="flex flex-col gap-2.5 mt-auto pt-2 border-t border-border-subtle">
+          <Price
+            price={product.price}
+            originalPrice={product.originalPrice}
+            priceNpr={product.priceNpr}
+            originalPriceNpr={product.originalPriceNpr}
+            className="flex-wrap"
+          />
 
           <Button
             type="button"
             variant="gold-outline"
             size="sm"
-            className="px-3 py-1.5 text-[0.75rem]"
+            fullWidth
+            className="py-1.5 text-[0.75rem]"
             onClick={handleQuickAdd}
             disabled={product.stockStatus === 'out_of_stock'}
             aria-label={`Quick add ${product.name} to cart`}

@@ -4,8 +4,8 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Search, ShoppingBag, Menu, Globe } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useCurrency } from '@/hooks/useCurrency';
+import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { useUiStore } from '@/stores/uiStore';
-import { SHIPPING_METHODS } from '@/services/orderService';
 import IconButton from '@/components/common/IconButton';
 import BrandLogo from '@/components/common/BrandLogo';
 import MobileMenu from '@/components/layout/MobileMenu';
@@ -18,7 +18,8 @@ const NAV_LINK_ACTIVE = 'text-foreground after:w-full';
 export default function Header() {
   const navigate = useNavigate();
   const { cartCount, openCart } = useCart();
-  const { currency, countryCode, toggleCurrency, formatPrice } = useCurrency();
+  const { currency, countryCode, toggleCurrency } = useCurrency();
+  const freeShippingThreshold = useFreeShippingThreshold();
   const mobileMenuOpen = useUiStore((s) => s.mobileMenuOpen);
   const setMobileMenuOpen = useUiStore((s) => s.setMobileMenuOpen);
 
@@ -39,7 +40,7 @@ export default function Header() {
         {/* Compact Announcement Bar */}
         <div className="bg-secondary border-b border-border-subtle py-2 px-4 text-center text-[0.78125rem] tracking-[0.04em] text-foreground font-medium">
           Krisal Handicraft · 30% Off Handcrafted Singing Bowls &amp; Gongs · Free Worldwide Delivery Over{' '}
-          {formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })}
+          {freeShippingThreshold}
         </div>
 
         <div className="container">
@@ -156,7 +157,7 @@ export default function Header() {
                 type="button"
                 onClick={toggleCurrency}
                 className="inline-flex items-center gap-[5px] h-[34px] px-2.5 rounded-sm border border-border bg-background text-foreground text-[0.75rem] font-bold tracking-[0.05em] whitespace-nowrap shrink-0 transition-all duration-150 hover:bg-secondary hover:border-border-strong"
-                title={`Currency: ${currency}${countryCode ? ` (IP: ${countryCode})` : ''} — Click to switch between NPR and USD`}
+                title={`Currency: ${currency}${countryCode ? ` (detected: ${countryCode})` : ''} — Click to switch between NPR and USD`}
                 aria-label={`Switch currency (currently ${currency})`}
               >
                 <Globe size={13} className="text-accent-text" aria-hidden="true" />

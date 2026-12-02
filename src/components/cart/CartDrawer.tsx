@@ -2,21 +2,26 @@ import { useNavigate } from '@tanstack/react-router';
 import { X, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useCurrency } from '@/hooks/useCurrency';
+import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import CartItem from '@/components/cart/CartItem';
+import { AmountSkeleton, CartLinesSkeleton } from '@/components/common/LoadingState';
 import Button from '@/components/common/Button';
-import { SHIPPING_METHODS } from '@/services/orderService';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/components/ui/sheet';
 
 export default function CartDrawer() {
   const navigate = useNavigate();
   const { formatPrice } = useCurrency();
+  const freeShippingThreshold = useFreeShippingThreshold();
   const {
     isCartOpen,
     openCart,
     closeCart,
+    cartLines,
     items,
     cartCount,
-    subtotal,
+    totals,
+    totalsNpr,
+    issues,
     updateQuantity,
     removeItem,
   } = useCart();
@@ -65,7 +70,7 @@ export default function CartDrawer() {
         </SheetHeader>
 
         {/* Item List or Empty State */}
-        {items.length === 0 ? (
+        {cartLines.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
             <div className="w-[60px] h-[60px] rounded-full bg-background-subtle flex items-center justify-center mb-3.5 text-muted-subtle">
               <ShoppingBag size={26} strokeWidth={1.2} />
@@ -82,6 +87,7 @@ export default function CartDrawer() {
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto py-4 px-6 flex flex-col gap-4">
+            {items.length === 0 && <CartLinesSkeleton count={cartLines.length} />}
             {items.map((item) => (
               <CartItem
                 key={item.lineId}
@@ -89,24 +95,29 @@ export default function CartDrawer() {
                 onUpdateQuantity={updateQuantity}
                 onRemove={removeItem}
                 onNavigate={closeCart}
+                issue={issues.find((issue) => issue.lineId === item.lineId)}
               />
             ))}
           </div>
         )}
 
         {/* Footer */}
-        {items.length > 0 && (
+        {cartLines.length > 0 && (
           <SheetFooter>
             <div className="flex items-center justify-between mb-1.5 text-[0.875rem] text-muted-foreground">
               <span>Subtotal</span>
               <span className="font-sans font-bold text-foreground tabular-nums text-[1.0625rem]">
-                {formatPrice(subtotal)}
+                {totals ? (
+                  formatPrice(totals.subtotal, { npr: totalsNpr?.subtotal })
+                ) : (
+                  <AmountSkeleton className="h-5 w-20" />
+                )}
               </span>
             </div>
 
             <p className="text-[0.75rem] text-muted-subtle mb-3.5">
               Worldwide courier &amp; gift options calculated at checkout. Free shipping over{' '}
-              {formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })}.
+              {freeShippingThreshold}.
             </p>
 
             <div className="flex flex-col gap-2">

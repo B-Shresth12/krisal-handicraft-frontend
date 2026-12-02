@@ -2,10 +2,10 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { ShoppingBag, Zap, Truck, ShieldCheck, Minus, Plus } from 'lucide-react';
-import { SHIPPING_METHODS } from '@/services/orderService';
 import { useProductQuery, useRelatedProductsQuery } from '@/queries/useProductQueries';
+import { ProductDetailsSkeleton } from '@/components/common/LoadingState';
 import { useCart } from '@/hooks/useCart';
-import { useCurrency } from '@/hooks/useCurrency';
+import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { useToast } from '@/hooks/useToast';
 import Breadcrumbs from '@/components/common/Breadcrumbs';
 import ProductGallery from '@/components/product/ProductGallery';
@@ -30,17 +30,13 @@ export default function ProductDetails() {
   const { id } = productRouteApi.useParams();
   const navigate = useNavigate();
   const { addItem, openCart } = useCart();
-  const { formatPrice } = useCurrency();
+  const freeShippingThreshold = useFreeShippingThreshold();
   const { showToast } = useToast();
 
   const { data, isLoading: loading } = useProductQuery(id);
   const product = data?.product ?? null;
 
-  const { data: relatedData } = useRelatedProductsQuery(
-    product?.id,
-    product?.categorySlug,
-    4
-  );
+  const { data: relatedData } = useRelatedProductsQuery(product?.id, 4);
   const relatedProducts = relatedData?.products ?? [];
 
   const [selectedColor, setSelectedColor] = useState<ProductColor | null>(null);
@@ -56,13 +52,7 @@ export default function ProductDetails() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [product, id]);
 
-  if (loading) {
-    return (
-      <div className="container py-20 px-6 text-center">
-        <p className="text-muted-subtle">Loading product details...</p>
-      </div>
-    );
-  }
+  if (loading) return <ProductDetailsSkeleton />;
 
   if (!product) {
     return (
@@ -153,7 +143,13 @@ export default function ProductDetails() {
           </div>
 
           <div className="flex items-baseline gap-3 py-2 border-y border-border-subtle mb-4">
-            <Price price={product.price} originalPrice={product.originalPrice} size="lg" />
+            <Price
+              price={product.price}
+              originalPrice={product.originalPrice}
+              priceNpr={product.priceNpr}
+              originalPriceNpr={product.originalPriceNpr}
+              size="lg"
+            />
           </div>
 
           <p className="text-[0.9375rem] text-foreground leading-[1.65] mb-6">
@@ -224,26 +220,13 @@ export default function ProductDetails() {
             </Button>
           </div>
 
-          {product.etsyUrl && (
-            <div className="mb-5 text-center">
-              <a
-                href={product.etsyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[0.8125rem] text-accent-text font-semibold underline"
-              >
-                View Official FullMoonChakra Listing on Etsy ↗
-              </a>
-            </div>
-          )}
-
           {/* Value Props Strip */}
           <div className="grid grid-cols-2 gap-3 p-3.5 bg-background-subtle border border-border rounded-sm mb-6">
             <div className="flex items-center gap-2.5">
               <Truck size={18} className="text-accent-text shrink-0" />
               <div className="text-[0.75rem] text-muted-foreground">
                 Free worldwide delivery on orders over{' '}
-                {formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })}
+                {freeShippingThreshold}
               </div>
             </div>
             <div className="flex items-center gap-2.5">
@@ -288,7 +271,7 @@ export default function ProductDetails() {
                 </p>
                 <p>
                   Free standard worldwide delivery applies to orders over{' '}
-                  {formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })}.
+                  {freeShippingThreshold}.
                   Express air courier typically arrives in 3–5 business days.
                 </p>
               </AccordionContent>

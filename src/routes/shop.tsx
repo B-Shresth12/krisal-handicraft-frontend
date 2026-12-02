@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { productsQueryOptions } from '@/queries/useProductQueries';
+import { categoriesQueryOptions } from '@/queries/useCategoryQueries';
 import Shop, { type ShopSearchParams } from '@/pages/Shop';
+import { ListingPageSkeleton } from '@/components/common/LoadingState';
 import type { ProductSortOption } from '@/types/store';
 
 const VALID_SORTS = new Set<ProductSortOption>([
@@ -53,16 +55,20 @@ export const Route = createFileRoute('/shop')({
   },
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, deps }) =>
-    queryClient.ensureQueryData(
-      productsQueryOptions({
-        category: deps.category || '',
-        sort: deps.sort || 'featured',
-        search: deps.search || '',
-        minPrice: deps.minPrice || '',
-        maxPrice: deps.maxPrice || '',
-        minRating: deps.minRating || '',
-        inStockOnly: Boolean(deps.inStockOnly),
-      })
-    ),
+    Promise.all([
+      queryClient.ensureQueryData(categoriesQueryOptions()),
+      queryClient.ensureQueryData(
+        productsQueryOptions({
+          category: deps.category || '',
+          sort: deps.sort || 'featured',
+          search: deps.search || '',
+          minPrice: deps.minPrice || '',
+          maxPrice: deps.maxPrice || '',
+          minRating: deps.minRating || '',
+          inStockOnly: Boolean(deps.inStockOnly),
+        })
+      ),
+    ]),
+  pendingComponent: () => <ListingPageSkeleton />,
   component: Shop,
 });
