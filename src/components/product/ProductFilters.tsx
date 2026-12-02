@@ -1,7 +1,9 @@
-import React from 'react';
 import { RotateCcw, Check } from 'lucide-react';
-import { useCurrency } from '../../context/CurrencyContext';
-import type { CategoryItem, ProductFiltersState } from '../../types/store';
+import { useCurrency } from '@/hooks/useCurrency';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import type { CategoryItem, ProductFiltersState } from '@/types/store';
 
 export const CATEGORIES: CategoryItem[] = [
   { id: 'all', name: 'All Offerings', slug: 'all' },
@@ -38,8 +40,10 @@ export default function ProductFilters({
   const currentRating = filters.minRating ?? '';
   const currentInStockOnly = !!filters.inStockOnly;
 
-  const displayMinPrice = currentMinPrice !== '' ? String(toDisplayAmount(Number(currentMinPrice))) : '';
-  const displayMaxPrice = currentMaxPrice !== '' ? String(toDisplayAmount(Number(currentMaxPrice))) : '';
+  const displayMinPrice =
+    currentMinPrice !== '' ? String(toDisplayAmount(Number(currentMinPrice))) : '';
+  const displayMaxPrice =
+    currentMaxPrice !== '' ? String(toDisplayAmount(Number(currentMaxPrice))) : '';
 
   const handleCategoryClick = (catSlug: string) => {
     onFilterChange({ category: catSlug === 'all' ? '' : catSlug });
@@ -71,8 +75,8 @@ export default function ProductFilters({
     onFilterChange({ minRating: rating === Number(currentRating) ? '' : rating });
   };
 
-  const handleStockToggle = () => {
-    onFilterChange({ inStockOnly: !currentInStockOnly });
+  const handleStockToggle = (checked: boolean) => {
+    onFilterChange({ inStockOnly: checked });
   };
 
   const hasActiveFilters = Boolean(
@@ -85,17 +89,22 @@ export default function ProductFilters({
   );
 
   return (
-    <aside className={`filter-sidebar ${className}`.trim()} aria-label="Catalog Filters">
-      <div className="flex items-center justify-between" style={{ marginBottom: '16px' }}>
-        <span style={{ fontSize: '0.8125rem', letterSpacing: '0.06em', textTransform: 'uppercase', fontWeight: 700, color: 'var(--foreground)' }}>
+    <aside
+      className={cn(
+        'bg-card border border-border rounded-sm p-4 sticky top-[calc(var(--header-height)+16px)]',
+        className
+      )}
+      aria-label="Catalog Filters"
+    >
+      <div className="flex items-center justify-between mb-4">
+        <span className="text-[0.8125rem] tracking-[0.06em] uppercase font-bold text-foreground">
           Filter Offerings
         </span>
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onResetFilters}
-            className="flex items-center"
-            style={{ gap: '4px', fontSize: '0.75rem', color: 'var(--accent-text)', fontWeight: 600 }}
+            className="flex items-center gap-1 text-[0.75rem] text-accent-text font-semibold hover:underline"
           >
             <RotateCcw size={12} /> Reset
           </button>
@@ -104,69 +113,69 @@ export default function ProductFilters({
 
       {/* Category Section */}
       {!hideCategoryFilter && (
-        <div className="filter-section">
-          <h4 className="filter-title">Shop Section</h4>
-          <ul className="filter-list">
-          {CATEGORIES.map((cat) => {
-            const isSelected =
-              (cat.slug === 'all' && (!currentCategory || currentCategory === 'all')) ||
-              currentCategory === cat.slug;
-            return (
-              <li key={cat.id}>
-                <button
-                  type="button"
-                  onClick={() => handleCategoryClick(cat.slug)}
-                  className="flex items-center justify-between"
-                  style={{
-                    width: '100%',
-                    textAlign: 'left',
-                    fontSize: '0.84375rem',
-                    color: isSelected ? 'var(--foreground)' : 'var(--text-secondary)',
-                    fontWeight: isSelected ? 700 : 400,
-                    padding: '3px 0',
-                    transition: 'color var(--transition-fast)',
-                  }}
-                >
-                  <span>{cat.name}</span>
-                  {isSelected && (
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent-hover)' }} />
-                  )}
-                </button>
-              </li>
-            );
-          })}
+        <div className="pb-4 mb-4 border-b border-border-subtle">
+          <h4 className="font-sans text-[0.75rem] tracking-[0.08em] uppercase text-foreground mb-2 font-bold">
+            Shop Section
+          </h4>
+          <ul className="flex flex-col gap-2 list-none p-0 m-0">
+            {CATEGORIES.map((cat) => {
+              const isSelected =
+                (cat.slug === 'all' && (!currentCategory || currentCategory === 'all')) ||
+                currentCategory === cat.slug;
+              return (
+                <li key={cat.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleCategoryClick(cat.slug)}
+                    className={cn(
+                      'w-full flex items-center justify-between text-left text-[0.84375rem] py-[3px] transition-colors duration-150',
+                      isSelected
+                        ? 'text-foreground font-bold'
+                        : 'text-muted-foreground font-normal hover:text-foreground'
+                    )}
+                  >
+                    <span>{cat.name}</span>
+                    {isSelected && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-accent-hover shrink-0" />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
 
       {/* Price Range Section (Dynamic USD / NPR) */}
-      <div className="filter-section">
-        <h4 className="filter-title">Price Range ({currency})</h4>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
+      <div className="pb-4 mb-4 border-b border-border-subtle">
+        <h4 className="font-sans text-[0.75rem] tracking-[0.08em] uppercase text-foreground mb-2 font-bold">
+          Price Range ({currency})
+        </h4>
+        <div className="grid grid-cols-2 gap-2 mb-2.5">
           <div>
-            <input
+            <Input
               type="number"
               placeholder={`Min ${currency}`}
               value={displayMinPrice}
               onChange={(e) => handleDisplayMinInput(e.target.value)}
-              className="form-input"
-              style={{ width: '100%', padding: '6px 8px', fontSize: '0.8125rem' }}
+              inputSize="sm"
+              className="py-1.5 px-2"
               aria-label={`Minimum price in ${currency}`}
             />
           </div>
           <div>
-            <input
+            <Input
               type="number"
               placeholder={`Max ${currency}`}
               value={displayMaxPrice}
               onChange={(e) => handleDisplayMaxInput(e.target.value)}
-              className="form-input"
-              style={{ width: '100%', padding: '6px 8px', fontSize: '0.8125rem' }}
+              inputSize="sm"
+              className="py-1.5 px-2"
               aria-label={`Maximum price in ${currency}`}
             />
           </div>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        <div className="flex flex-wrap gap-1.5">
           {[
             { label: `Under ${formatPrice(200, { forceDecimals: false })}`, min: '', max: 200 },
             {
@@ -180,14 +189,7 @@ export default function ProductFilters({
               key={idx}
               type="button"
               onClick={() => handlePriceChange(preset.min, preset.max)}
-              style={{
-                fontSize: '0.6875rem',
-                padding: '4px 8px',
-                background: 'var(--bg-primary)',
-                border: '1px solid var(--border-color)',
-                borderRadius: 'var(--radius-xs)',
-                color: 'var(--text-secondary)',
-              }}
+              className="text-[0.6875rem] py-1 px-2 bg-background border border-border rounded-xs text-muted-foreground hover:border-border-strong hover:text-foreground transition-colors"
             >
               {preset.label}
             </button>
@@ -196,9 +198,11 @@ export default function ProductFilters({
       </div>
 
       {/* Rating Section */}
-      <div className="filter-section">
-        <h4 className="filter-title">Collector Rating</h4>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <div className="pb-4 mb-4 border-b border-border-subtle">
+        <h4 className="font-sans text-[0.75rem] tracking-[0.08em] uppercase text-foreground mb-2 font-bold">
+          Collector Rating
+        </h4>
+        <div className="flex flex-col gap-1.5">
           {[4.9, 4.8, 4.5].map((rating) => {
             const isSelected = Number(currentRating) === rating;
             return (
@@ -206,16 +210,15 @@ export default function ProductFilters({
                 key={rating}
                 type="button"
                 onClick={() => handleRatingChange(rating)}
-                className="flex items-center justify-between"
-                style={{
-                  fontSize: '0.8125rem',
-                  color: isSelected ? 'var(--foreground)' : 'var(--text-secondary)',
-                  fontWeight: isSelected ? 600 : 400,
-                  padding: '3px 0',
-                }}
+                className={cn(
+                  'flex items-center justify-between text-[0.8125rem] py-[3px] transition-colors',
+                  isSelected
+                    ? 'text-foreground font-semibold'
+                    : 'text-muted-foreground font-normal hover:text-foreground'
+                )}
               >
                 <span>★ {rating}+ Stars</span>
-                {isSelected && <Check size={13} color="var(--accent-text)" />}
+                {isSelected && <Check size={13} className="text-accent-text" />}
               </button>
             );
           })}
@@ -223,18 +226,14 @@ export default function ProductFilters({
       </div>
 
       {/* Availability Section */}
-      <div className="filter-section">
-        <label className="filter-checkbox-label">
-          <input
-            type="checkbox"
+      <div>
+        <label className="flex items-center gap-2 text-[0.84375rem] text-muted-foreground hover:text-foreground cursor-pointer select-none">
+          <Checkbox
+            variant="accent"
             checked={currentInStockOnly}
-            onChange={handleStockToggle}
-            style={{ display: 'none' }}
+            onCheckedChange={handleStockToggle}
           />
-          <span className="custom-checkbox">
-            {currentInStockOnly && <Check size={11} strokeWidth={3} />}
-          </span>
-          <span>In Stock & Ready to Ship</span>
+          <span>In Stock &amp; Ready to Ship</span>
         </label>
       </div>
     </aside>

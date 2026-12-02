@@ -1,23 +1,20 @@
-import React from 'react';
 import { Heart, Trash2 } from 'lucide-react';
-import { useWishlist } from '../context/WishlistContext';
-import Breadcrumbs from '../components/common/Breadcrumbs';
-import ProductGrid from '../components/product/ProductGrid';
-import EmptyState from '../components/common/EmptyState';
+import { useWishlist } from '@/hooks/useWishlist';
+import Breadcrumbs from '@/components/common/Breadcrumbs';
+import ProductGrid from '@/components/product/ProductGrid';
+import EmptyState from '@/components/common/EmptyState';
 
 export default function Wishlist() {
   const { wishlistProducts, wishlistCount, clearWishlist } = useWishlist();
 
   return (
-    <div className="container" style={{ paddingTop: '32px', paddingBottom: '80px' }}>
+    <div className="container pt-8 pb-20">
       <Breadcrumbs items={[{ label: 'Saved Pieces' }]} />
 
-      <div className="flex items-end justify-between flex-wrap" style={{ gap: '16px', marginBottom: '32px' }}>
+      <div className="flex items-end justify-between flex-wrap gap-4 mb-8">
         <div>
-          <span className="uppercase-tracking" style={{ color: 'var(--accent-sage-dark)' }}>
-            Mindful Curation
-          </span>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.85rem, 3.5vw, 2.5rem)', marginTop: '4px' }}>
+          <span className="uppercase-tracking text-accent-text">Mindful Curation</span>
+          <h1 className="font-display text-[clamp(1.85rem,3.5vw,2.5rem)] mt-1">
             Saved Pieces ({wishlistCount})
           </h1>
         </div>
@@ -26,8 +23,7 @@ export default function Wishlist() {
           <button
             type="button"
             onClick={clearWishlist}
-            className="flex items-center"
-            style={{ gap: '6px', fontSize: '0.8125rem', color: 'var(--text-muted)' }}
+            className="inline-flex items-center gap-1.5 text-[0.8125rem] text-muted-subtle hover:text-foreground transition-colors duration-150"
           >
             <Trash2 size={14} /> Clear all saved pieces
           </button>

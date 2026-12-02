@@ -1,11 +1,12 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import * as React from 'react';
+import { Link } from '@tanstack/react-router';
 import { ShoppingBag } from 'lucide-react';
-import { useCart } from '../../context/CartContext';
-import { useToast } from '../../context/ToastContext';
-import Price from '../common/Price';
-import Rating from '../common/Rating';
-import type { Product } from '../../types/store';
+import { useCart } from '@/hooks/useCart';
+import { useToast } from '@/hooks/useToast';
+import Price from '@/components/common/Price';
+import Rating from '@/components/common/Rating';
+import Button from '@/components/common/Button';
+import type { Product } from '@/types/store';
 
 export interface ProductCardProps {
   product: Product;
@@ -13,7 +14,7 @@ export interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const { addItem, openCart } = useCart();
-  const { addToast } = useToast();
+  const { showToast } = useToast();
 
   if (!product) return null;
 
@@ -21,27 +22,35 @@ export default function ProductCard({ product }: ProductCardProps) {
     e.preventDefault();
     e.stopPropagation();
     if (product.stockStatus === 'out_of_stock') {
-      addToast('This item is currently out of stock.', 'error');
+      showToast('This item is currently out of stock.', 'error');
       return;
     }
 
     const defaultColor = product.colors?.[0]?.name || '';
     const defaultSize = product.sizes?.[0] || '';
     addItem(product.id, { color: defaultColor, size: defaultSize }, 1);
-    addToast(`Added ${product.name} to your cart.`);
+    showToast(`Added ${product.name} to your cart.`);
     openCart();
   };
 
   return (
-    <article className="product-card" aria-label={product.name}>
+    <article
+      className="group bg-card border border-border rounded-sm overflow-hidden flex flex-col relative transition-all duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md"
+      aria-label={product.name}
+    >
       {/* Product Image Frame */}
-      <div className="product-card-media">
-        <Link to={`/products/${product.id}`} aria-label={`View ${product.name}`}>
+      <div className="relative w-full aspect-square bg-background-subtle overflow-hidden">
+        <Link
+          to="/products/$id"
+          params={{ id: product.id }}
+          aria-label={`View ${product.name}`}
+          className="block w-full h-full"
+        >
           {product.image ? (
             <img
               src={product.image}
               alt={product.name}
-              className="product-card-img"
+              className="w-full h-full object-cover transition-transform duration-250 group-hover:scale-[1.03]"
               loading="lazy"
               referrerPolicy="no-referrer"
               onError={(e) => {
@@ -54,10 +63,10 @@ export default function ProductCard({ product }: ProductCardProps) {
             />
           ) : null}
           <div
-            className="product-card-fallback"
+            className="w-full h-full items-center justify-center bg-background-subtle text-muted-subtle"
             style={{ display: product.image ? 'none' : 'flex' }}
           >
-            <span style={{ fontSize: '0.8125rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+            <span className="text-[0.8125rem] tracking-[0.08em] uppercase">
               Krisal Handicraft
             </span>
           </div>
@@ -65,43 +74,39 @@ export default function ProductCard({ product }: ProductCardProps) {
       </div>
 
       {/* Card Content */}
-      <div className="product-card-body">
-        <div className="product-card-meta">
-          <span className="product-card-category">{product.category}</span>
+      <div className="p-4 flex flex-col flex-grow">
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-[0.6875rem] uppercase tracking-[0.08em] text-accent-text font-semibold">
+            {product.category}
+          </span>
           <Rating score={product.rating} reviewCount={product.reviewCount} size={12} />
         </div>
 
-        <Link to={`/products/${product.id}`}>
-          <h3 className="product-card-title">{product.name}</h3>
+        <Link to="/products/$id" params={{ id: product.id }}>
+          <h3 className="font-sans text-[0.9375rem] font-semibold text-foreground mb-1.5 leading-[1.35] transition-colors duration-150 group-hover:text-foreground">
+            {product.name}
+          </h3>
         </Link>
 
-        <p
-          style={{
-            fontSize: '0.8125rem',
-            color: 'var(--text-secondary)',
-            marginBottom: '12px',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
+        <p className="text-[0.8125rem] text-muted-foreground mb-3 line-clamp-2">
           {product.shortDescription}
         </p>
 
-        <div className="product-card-footer">
+        <div className="flex items-center justify-between mt-auto pt-2 border-t border-border-subtle">
           <Price price={product.price} originalPrice={product.originalPrice} />
 
-          <button
+          <Button
             type="button"
-            className="btn btn-gold-outline product-card-btn"
+            variant="gold-outline"
+            size="sm"
+            className="px-3 py-1.5 text-[0.75rem]"
             onClick={handleQuickAdd}
             disabled={product.stockStatus === 'out_of_stock'}
             aria-label={`Quick add ${product.name} to cart`}
           >
             <ShoppingBag size={14} />
             {product.stockStatus === 'out_of_stock' ? 'Sold Out' : 'Add to Cart'}
-          </button>
+          </Button>
         </div>
       </div>
     </article>

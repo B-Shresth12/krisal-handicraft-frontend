@@ -1,9 +1,4 @@
-/**
- * Centralized TanStack Query Keys
- * Stable query keys with parameterization for robust server-state caching.
- */
-
-import type { ProductFiltersState } from '../types/store';
+import type { ProductFiltersState } from '@/types/store';
 
 export const queryKeys = {
   products: {
@@ -12,6 +7,8 @@ export const queryKeys = {
     list: (filters: ProductFiltersState = {}) => [...queryKeys.products.lists(), filters] as const,
     details: () => [...queryKeys.products.all, 'detail'] as const,
     detail: (id: string | undefined) => [...queryKeys.products.details(), String(id ?? '')] as const,
+    related: (id: string | undefined, categorySlug?: string, limit = 4) =>
+      [...queryKeys.products.details(), String(id ?? ''), 'related', categorySlug ?? '', limit] as const,
     featured: () => [...queryKeys.products.all, 'featured'] as const,
     bestsellers: () => [...queryKeys.products.all, 'bestsellers'] as const,
   },
@@ -20,6 +17,8 @@ export const queryKeys = {
     lists: () => [...queryKeys.categories.all, 'list'] as const,
     details: () => [...queryKeys.categories.all, 'detail'] as const,
     detail: (slug: string | undefined) => [...queryKeys.categories.details(), String(slug ?? '')] as const,
+    collection: (slug: string | undefined) =>
+      [...queryKeys.categories.all, 'collection', String(slug ?? '')] as const,
   },
   orders: {
     all: ['orders'] as const,

@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import * as React from 'react';
+import { useState } from 'react';
 import { Heart } from 'lucide-react';
-import { useWishlist } from '../../context/WishlistContext';
-import { useToast } from '../../context/ToastContext';
-import type { Product } from '../../types/store';
+import { useWishlist } from '@/hooks/useWishlist';
+import { useToast } from '@/hooks/useToast';
+import { cn } from '@/lib/utils';
+import type { Product } from '@/types/store';
 
 export interface WishlistButtonProps {
   product: Pick<Product, 'id' | 'name'>;
@@ -15,9 +17,14 @@ export interface WishlistButtonProps {
  * Shared wishlist heart button used by ProductCard and ProductDetails.
  * The heart icon bounces each time an item is added (not when removed).
  */
-export default function WishlistButton({ product, size = 16, style, className = '' }: WishlistButtonProps) {
+export default function WishlistButton({
+  product,
+  size = 16,
+  style,
+  className = '',
+}: WishlistButtonProps) {
   const { isInWishlist, toggleWishlist } = useWishlist();
-  const { addToast } = useToast();
+  const { showToast } = useToast();
   const [bounceKey, setBounceKey] = useState(0);
 
   const isFavorited = isInWishlist(product.id);
@@ -30,7 +37,7 @@ export default function WishlistButton({ product, size = 16, style, className = 
     if (!isFavorited) setBounceKey((key) => key + 1);
 
     toggleWishlist(product.id);
-    addToast(
+    showToast(
       isFavorited
         ? `Removed ${product.name} from wishlist.`
         : `Added ${product.name} to wishlist.`
@@ -40,7 +47,13 @@ export default function WishlistButton({ product, size = 16, style, className = 
   return (
     <button
       type="button"
-      className={`wishlist-btn ${isFavorited ? 'active' : ''} ${className}`.trim()}
+      className={cn(
+        'w-[34px] h-[34px] rounded-sm flex items-center justify-center border transition-all duration-150 backdrop-blur-[4px]',
+        isFavorited
+          ? 'bg-error border-error text-error-foreground hover:bg-error-hover hover:border-error-hover hover:text-error-foreground'
+          : 'bg-white/92 border-border text-muted-foreground hover:bg-card hover:text-accent-text hover:border-accent-border',
+        className
+      )}
       style={style}
       onClick={handleToggle}
       aria-label={isFavorited ? 'Remove from wishlist' : 'Add to wishlist'}

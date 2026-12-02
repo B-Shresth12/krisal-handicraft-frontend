@@ -1,4 +1,5 @@
-import React from 'react';
+import * as React from 'react';
+import { Button as UiButton } from '@/components/ui/button';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'gold-outline' | 'dark' | 'outline';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -23,58 +24,28 @@ export default function Button({
   type = 'button',
   ...props
 }: ButtonProps) {
-  const variantClass =
-    {
-      primary: 'btn-primary',
-      secondary: 'btn-secondary',
-      'gold-outline': 'btn-gold-outline',
-      outline: 'btn-secondary',
-      dark: 'btn-dark',
-    }[variant] || 'btn-primary';
-
-  const sizeClass =
-    {
-      sm: 'btn-sm',
-      md: '',
-      lg: 'btn-lg',
-    }[size] || '';
-
-  const classes = [
-    'btn',
-    variantClass,
-    sizeClass,
-    fullWidth ? 'btn-block' : '',
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
-
   return (
-    <button
+    <UiButton
       type={type}
-      className={classes}
+      variant={variant}
+      size={size}
+      fullWidth={fullWidth}
+      className={className}
       disabled={disabled || loading}
       onClick={onClick}
       {...props}
     >
       {loading ? (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+        <span className="inline-flex items-center gap-2">
           <span
-            style={{
-              width: '14px',
-              height: '14px',
-              border: '2px solid currentColor',
-              borderRightColor: 'transparent',
-              borderRadius: '50%',
-              animation: 'spin 0.8s linear infinite',
-              display: 'inline-block',
-            }}
+            aria-hidden="true"
+            className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
           />
           Processing...
         </span>
       ) : (
         children
       )}
-    </button>
+    </UiButton>
   );
 }

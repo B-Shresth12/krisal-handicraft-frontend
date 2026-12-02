@@ -1,25 +1,29 @@
-import React, { useState } from 'react';
-import fallbackImage from '../../assets/images/hero_singing_bowl_1794811478741.jpg';
+import { useState } from 'react';
+import fallbackImage from '@/assets/images/hero_singing_bowl_1794811478741.jpg';
+import { cn } from '@/lib/utils';
 
 export interface ProductGalleryProps {
   images?: string[];
   productName?: string;
 }
 
-export default function ProductGallery({ images = [], productName = 'Product' }: ProductGalleryProps) {
+export default function ProductGallery({
+  images = [],
+  productName = 'Product',
+}: ProductGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const displayImages = images.length > 0 ? images : [fallbackImage];
   const currentImage = displayImages[selectedIndex] || displayImages[0];
 
   return (
-    <div className="pdp-gallery-wrap">
+    <div className="flex flex-col gap-2">
       {/* Primary Showcase Box */}
-      <div className="pdp-main-image-box">
+      <div className="w-full aspect-square bg-background-subtle border border-border rounded-sm overflow-hidden relative">
         <img
           src={currentImage}
           alt={`${productName} view ${selectedIndex + 1}`}
-          className="pdp-main-image"
+          className="w-full h-full object-cover"
           referrerPolicy="no-referrer"
           onError={(e) => {
             e.currentTarget.style.display = 'none';
@@ -30,10 +34,10 @@ export default function ProductGallery({ images = [], productName = 'Product' }:
           }}
         />
         <div
-          className="product-card-fallback"
+          className="w-full h-full items-center justify-center bg-background-subtle text-muted-subtle"
           style={{ display: 'none' }}
         >
-          <span style={{ fontSize: '0.875rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+          <span className="text-[0.875rem] tracking-[0.1em] uppercase">
             Krisal Handicraft
           </span>
         </div>
@@ -41,21 +45,21 @@ export default function ProductGallery({ images = [], productName = 'Product' }:
 
       {/* Thumbnails */}
       {displayImages.length > 1 && (
-        <div className="pdp-thumbnails">
+        <div className="grid grid-cols-4 gap-1">
           {displayImages.map((img, idx) => (
             <button
               key={idx}
               type="button"
-              className={`pdp-thumb-btn ${idx === selectedIndex ? 'active' : ''}`}
+              className={cn(
+                'aspect-square border rounded-xs overflow-hidden bg-background-subtle transition-all duration-150',
+                idx === selectedIndex
+                  ? 'opacity-100 border-foreground'
+                  : 'opacity-70 border-border hover:opacity-100 hover:border-foreground'
+              )}
               onClick={() => setSelectedIndex(idx)}
               aria-label={`Switch to gallery view ${idx + 1}`}
             >
-              <img
-                src={img}
-                alt=""
-                className="pdp-thumb-img"
-                loading="lazy"
-              />
+              <img src={img} alt="" className="w-full h-full object-cover" loading="lazy" />
             </button>
           ))}
         </div>

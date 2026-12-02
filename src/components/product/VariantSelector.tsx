@@ -1,5 +1,5 @@
-import React from 'react';
-import type { ProductColor } from '../../types/store';
+import { cn } from '@/lib/utils';
+import type { ProductColor } from '@/types/store';
 
 export interface VariantSelectorProps {
   colors?: ProductColor[];
@@ -22,19 +22,24 @@ export default function VariantSelector({
     <div>
       {/* Colors Section */}
       {colors && colors.length > 0 && (
-        <div className="variant-block">
-          <div className="variant-label">
+        <div className="mb-4">
+          <div className="flex justify-between text-[0.75rem] tracking-[0.06em] uppercase mb-2 text-muted-foreground">
             <span>Color / Material</span>
-            <strong>{selectedColor?.name || colors[0]?.name}</strong>
+            <strong className="text-foreground">
+              {selectedColor?.name || colors[0]?.name}
+            </strong>
           </div>
-          <div className="variant-options" role="radiogroup" aria-label="Select color">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Select color">
             {colors.map((c) => {
               const isSelected = selectedColor?.name === c.name;
               return (
                 <button
                   key={c.name}
                   type="button"
-                  className={`color-swatch-btn ${isSelected ? 'active' : ''}`}
+                  className={cn(
+                    'w-8 h-8 rounded-xs border-2 p-0.5 flex items-center justify-center transition-all duration-150',
+                    isSelected ? 'border-foreground' : 'border-transparent'
+                  )}
                   onClick={() => onColorChange(c)}
                   aria-label={`Color ${c.name}`}
                   role="radio"
@@ -42,7 +47,7 @@ export default function VariantSelector({
                   title={c.name}
                 >
                   <span
-                    className="color-swatch-inner"
+                    className="w-full h-full rounded-xs shadow-[inset_0_0_0_1px_rgba(68,56,47,0.2)]"
                     style={{ backgroundColor: c.hex }}
                   />
                 </button>
@@ -54,19 +59,24 @@ export default function VariantSelector({
 
       {/* Sizes Section */}
       {sizes && sizes.length > 0 && sizes[0] !== 'One Size' && (
-        <div className="variant-block">
-          <div className="variant-label">
+        <div className="mb-4">
+          <div className="flex justify-between text-[0.75rem] tracking-[0.06em] uppercase mb-2 text-muted-foreground">
             <span>Size / Dimension</span>
-            <strong>{selectedSize || sizes[0]}</strong>
+            <strong className="text-foreground">{selectedSize || sizes[0]}</strong>
           </div>
-          <div className="variant-options" role="radiogroup" aria-label="Select size">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Select size">
             {sizes.map((s) => {
               const isSelected = selectedSize === s;
               return (
                 <button
                   key={s}
                   type="button"
-                  className={`size-pill-btn ${isSelected ? 'active' : ''}`}
+                  className={cn(
+                    'min-w-[44px] h-9 px-3 bg-white border rounded-sm text-[0.8125rem] flex items-center justify-center transition-all duration-150 hover:border-foreground',
+                    isSelected
+                      ? 'border-foreground bg-background-subtle text-foreground font-semibold'
+                      : 'border-border text-foreground font-medium'
+                  )}
                   onClick={() => onSizeChange(s)}
                   role="radio"
                   aria-checked={isSelected}

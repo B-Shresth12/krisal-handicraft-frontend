@@ -1,26 +1,17 @@
-/**
- * Category & Collection TanStack Query Hooks
- */
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryKeys } from '@/queries/queryKeys';
+import { categoryService } from '@/services/categoryService';
 
-import { useQuery } from '@tanstack/react-query';
-import { queryKeys } from './queryKeys';
-import { categoryService } from '../services/categoryService';
-
-export function useCategoriesQuery() {
-  return useQuery({
-    queryKey: queryKeys.categories.lists(),
-    queryFn: () => categoryService.getCategories(),
-    staleTime: 1000 * 60 * 15, // 15 minutes
-    refetchOnWindowFocus: false,
-  });
-}
-
-export function useCategoryQuery(slug: string | undefined) {
-  return useQuery({
-    queryKey: queryKeys.categories.detail(slug),
-    queryFn: () => categoryService.getCategoryBySlug(slug),
+export function collectionQueryOptions(slug: string | undefined) {
+  return queryOptions({
+    queryKey: queryKeys.categories.collection(slug),
+    queryFn: () => categoryService.getCollectionBySlug(slug),
     enabled: Boolean(slug),
     staleTime: 1000 * 60 * 15,
     refetchOnWindowFocus: false,
   });
+}
+
+export function useCollectionQuery(slug: string | undefined) {
+  return useQuery(collectionQueryOptions(slug));
 }

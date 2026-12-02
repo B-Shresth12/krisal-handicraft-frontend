@@ -1,17 +1,28 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { SlidersHorizontal, X } from 'lucide-react';
-import { categoryService } from '../services/categoryService';
-import { productService } from '../services/productService';
-import { useCurrency } from '../context/CurrencyContext';
-import Breadcrumbs from '../components/common/Breadcrumbs';
-import ProductGrid from '../components/product/ProductGrid';
-import ProductFilters from '../components/product/ProductFilters';
-import ProductSort from '../components/product/ProductSort';
-import LoadingState from '../components/common/LoadingState';
-import Button from '../components/common/Button';
-import EmptyState from '../components/common/EmptyState';
-import type { CollectionItem, Product, ProductFiltersState } from '../types/store';
+import { useCollectionQuery } from '@/queries/useCategoryQueries';
+import { useProductsQuery } from '@/queries/useProductQueries';
+import { useCurrency } from '@/hooks/useCurrency';
+import { useUiStore } from '@/stores/uiStore';
+import Breadcrumbs from '@/components/common/Breadcrumbs';
+import ProductGrid from '@/components/product/ProductGrid';
+import ProductFilters from '@/components/product/ProductFilters';
+import ProductSort from '@/components/product/ProductSort';
+import LoadingState from '@/components/common/LoadingState';
+import Button from '@/components/common/Button';
+import EmptyState from '@/components/common/EmptyState';
+import { Badge } from '@/components/ui/badge';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import type { ProductFiltersState, ProductSortOption } from '@/types/store';
+
+export interface CollectionSearchParams {
+  sort?: ProductSortOption;
+  minPrice?: string;
+  maxPrice?: string;
+  minRating?: string;
+  inStockOnly?: boolean;
+}
 
 interface ActiveFilterChip {
   key: string;
@@ -19,24 +30,23 @@ interface ActiveFilterChip {
   clear?: () => void;
 }
 
+const collectionRouteApi = getRouteApi('/collections/$slug');
+
 export default function Collection() {
-  const { slug } = useParams<{ slug: string }>();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { slug } = collectionRouteApi.useParams();
+  const search = collectionRouteApi.useSearch();
+  const navigate = useNavigate({ from: '/collections/$slug' });
   const { formatPrice } = useCurrency();
 
   const listTopRef = useRef<HTMLDivElement>(null);
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const mobileFilterOpen = useUiStore((s) => s.mobileFilterOpen);
+  const setMobileFilterOpen = useUiStore((s) => s.setMobileFilterOpen);
 
-  const [collection, setCollection] = useState<CollectionItem | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [productsLoading, setProductsLoading] = useState(false);
-
-  const activeSort = searchParams.get('sort') || 'featured';
-  const activeMinPrice = searchParams.get('minPrice') || '';
-  const activeMaxPrice = searchParams.get('maxPrice') || '';
-  const activeMinRating = searchParams.get('minRating') || '';
-  const activeInStock = searchParams.get('inStockOnly') === 'true';
+  const activeSort = search.sort || 'featured';
+  const activeMinPrice = search.minPrice || '';
+  const activeMaxPrice = search.maxPrice || '';
+  const activeMinRating = search.minRating || '';
+  const activeInStock = Boolean(search.inStockOnly);
 
   const filterParams = useMemo<ProductFiltersState>(
     () => ({
@@ -50,6 +60,12 @@ export default function Collection() {
     [slug, activeSort, activeMinPrice, activeMaxPrice, activeMinRating, activeInStock]
   );
 
+  const { data: colData, isLoading: loading } = useCollectionQuery(slug);
+  const { data: prodData, isLoading: productsLoading } = useProductsQuery(filterParams);
+
+  const collection = colData?.collection ?? null;
+  const products = prodData?.products ?? [];
+
   const scrollToListTop = useCallback(() => {
     requestAnimationFrame(() => {
       listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -57,62 +73,30 @@ export default function Collection() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    async function loadCollection() {
-      setLoading(true);
-      try {
-        const colRes = await categoryService.getCollectionBySlug(slug);
-        if (active) {
-          setCollection(colRes.collection);
-        }
-      } catch (err) {
-        console.error('Failed to load collection', err);
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
-    loadCollection();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    return () => {
-      active = false;
-    };
   }, [slug]);
 
-  useEffect(() => {
-    let active = true;
-    async function loadProducts() {
-      setProductsLoading(true);
-      try {
-        const prodRes = await productService.getProducts(filterParams);
-        if (active) {
-          setProducts(prodRes.products);
-        }
-      } catch (err) {
-        console.error('Failed to load collection products', err);
-      } finally {
-        if (active) {
-          setProductsLoading(false);
-        }
-      }
-    }
-    loadProducts();
-    return () => {
-      active = false;
-    };
-  }, [filterParams]);
-
-  const updateQuery = (newParams: Record<string, string | number | boolean | undefined | null>) => {
-    const updated = new URLSearchParams(searchParams);
-    Object.entries(newParams).forEach(([key, val]) => {
-      if (val === undefined || val === null || val === '') {
-        updated.delete(key);
-      } else {
-        updated.set(key, String(val));
-      }
+  const updateQuery = (
+    newParams: Record<string, string | number | boolean | undefined | null>
+  ) => {
+    void navigate({
+      search: (prev) => {
+        const next: CollectionSearchParams = { ...prev };
+        Object.entries(newParams).forEach(([key, val]) => {
+          const typedKey = key as keyof CollectionSearchParams;
+          if (val === undefined || val === null || val === '' || val === false) {
+            delete next[typedKey];
+          } else if (typedKey === 'inStockOnly') {
+            next.inStockOnly = Boolean(val);
+          } else if (typedKey === 'sort') {
+            next.sort = String(val) as ProductSortOption;
+          } else {
+            next[typedKey] = String(val);
+          }
+        });
+        return next;
+      },
     });
-    setSearchParams(updated);
     scrollToListTop();
   };
 
@@ -125,7 +109,7 @@ export default function Collection() {
   };
 
   const handleResetFilters = () => {
-    setSearchParams(new URLSearchParams());
+    void navigate({ search: {} });
     scrollToListTop();
   };
 
@@ -138,7 +122,9 @@ export default function Collection() {
     const minText = activeMinPrice
       ? formatPrice(Number(activeMinPrice), { forceDecimals: false })
       : formatPrice(0, { forceDecimals: false });
-    const maxText = activeMaxPrice ? formatPrice(Number(activeMaxPrice), { forceDecimals: false }) : 'Any';
+    const maxText = activeMaxPrice
+      ? formatPrice(Number(activeMaxPrice), { forceDecimals: false })
+      : 'Any';
     activeChips.push({
       key: 'price',
       label: `Price: ${minText} - ${maxText}`,
@@ -160,15 +146,15 @@ export default function Collection() {
 
   if (loading) {
     return (
-      <div className="container" style={{ padding: '80px 24px', textAlign: 'center' }}>
-        <p style={{ color: 'var(--text-muted)' }}>Loading department products...</p>
+      <div className="container py-20 px-6 text-center">
+        <p className="text-muted-subtle">Loading department products...</p>
       </div>
     );
   }
 
   if (!collection) {
     return (
-      <div className="container" style={{ padding: '80px 24px' }}>
+      <div className="container py-20 px-6">
         <EmptyState
           title="Department Not Found"
           description="The requested department does not exist in our catalog."
@@ -182,37 +168,20 @@ export default function Collection() {
   return (
     <div>
       {/* Department Header */}
-      <section
-        style={{
-          position: 'relative',
-          padding: '60px 0 44px',
-          background: 'var(--bg-secondary)',
-          borderBottom: '1px solid var(--border-color)',
-        }}
-      >
+      <section className="relative pt-[60px] pb-11 bg-background-subtle border-b border-border">
         <div className="container">
           <Breadcrumbs
-            items={[
-              { label: 'Departments', href: '/shop' },
-              { label: collection.name },
-            ]}
+            items={[{ label: 'Departments', href: '/shop' }, { label: collection.name }]}
           />
 
-          <div style={{ maxWidth: '720px', marginTop: '16px' }}>
-            <span className="uppercase-tracking" style={{ color: 'var(--accent-text)' }}>
+          <div className="max-w-[720px] mt-4">
+            <span className="uppercase-tracking text-accent-text">
               Krisal Handicraft Collection
             </span>
-            <h1
-              style={{
-                fontSize: 'clamp(2rem, 4vw, 2.75rem)',
-                margin: '8px 0 14px',
-                lineHeight: 1.15,
-                color: 'var(--foreground)',
-              }}
-            >
+            <h1 className="text-[clamp(2rem,4vw,2.75rem)] mt-2 mb-3.5 leading-[1.15] text-foreground">
               {collection.name}
             </h1>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: 1.65 }}>
+            <p className="text-muted-foreground text-[1rem] leading-[1.65]">
               {collection.description}
             </p>
           </div>
@@ -222,31 +191,29 @@ export default function Collection() {
       {/* Collection Catalog Grid */}
       <div
         ref={listTopRef}
-        className="container"
-        style={{ paddingTop: '36px', paddingBottom: '70px', scrollMarginTop: 'calc(var(--header-height) + 44px)' }}
+        className="container pt-9 pb-[70px] scroll-mt-[calc(var(--header-height)+44px)]"
       >
         {/* Toolbar */}
-        <div className="shop-toolbar">
-          <div className="flex items-center" style={{ gap: '14px' }}>
+        <div className="flex items-center justify-between flex-wrap gap-4 mb-4 pb-2 border-b border-border">
+          <div className="flex items-center gap-3.5">
             <Button
               variant="secondary"
               size="sm"
-              className="mobile-filter-btn"
-              style={{ display: 'none' }}
+              className="inline-flex filter:hidden"
               onClick={() => setMobileFilterOpen(true)}
             >
               <SlidersHorizontal size={14} /> Filter Selection
             </Button>
-            <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+            <span className="text-[0.8125rem] text-muted-subtle tabular-nums">
               Displaying <strong>{products.length}</strong> items in this department
             </span>
           </div>
 
-          <div className="flex items-center" style={{ gap: '16px' }}>
+          <div className="flex items-center gap-4">
             <ProductSort currentSort={activeSort} onSortChange={handleSortChange} />
             <Link
               to="/shop"
-              style={{ fontSize: '0.8125rem', color: 'var(--accent-text)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}
+              className="text-[0.8125rem] text-accent-text uppercase tracking-[0.06em] font-semibold hover:underline"
             >
               Browse All
             </Link>
@@ -255,26 +222,27 @@ export default function Collection() {
 
         {/* Active Filter Chips */}
         {activeChips.length > 0 && (
-          <div className="active-filter-chips">
-            <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-muted)' }}>
+          <div className="flex items-center flex-wrap gap-1.5 mb-4">
+            <span className="text-[0.75rem] uppercase tracking-[0.08em] text-muted-subtle">
               Active Filters:
             </span>
             {activeChips.map((chip) => (
-              <span key={chip.key} className="filter-chip">
+              <Badge key={chip.key} variant="chip">
                 <span>{chip.label}</span>
                 <button
                   type="button"
                   onClick={chip.clear ? chip.clear : () => removeChip(chip.key)}
                   aria-label={`Remove filter ${chip.label}`}
+                  className="text-muted-foreground hover:text-error flex items-center"
                 >
                   <X size={12} />
                 </button>
-              </span>
+              </Badge>
             ))}
             <button
               type="button"
               onClick={handleResetFilters}
-              style={{ fontSize: '0.75rem', color: 'var(--accent-text)', textDecoration: 'underline', marginLeft: '6px' }}
+              className="text-[0.75rem] text-accent-text underline ml-1.5"
             >
               Clear All
             </button>
@@ -282,12 +250,13 @@ export default function Collection() {
         )}
 
         {/* 2-Column Collection Layout with Filter Sidebar */}
-        <div className="shop-layout">
+        <div className="grid grid-cols-[240px_1fr] max-filter:grid-cols-1 gap-8 max-filter:gap-4 items-start pt-4 pb-[60px]">
           <ProductFilters
             filters={filterParams}
             onFilterChange={handleFilterChange}
             onResetFilters={handleResetFilters}
             hideCategoryFilter
+            className="hidden filter:block"
           />
 
           <main>
@@ -307,60 +276,49 @@ export default function Collection() {
       </div>
 
       {/* Mobile Filters Drawer */}
-      {mobileFilterOpen && (
-        <>
-          <div
-            className="mobile-drawer-overlay open"
-            onClick={() => setMobileFilterOpen(false)}
-            aria-hidden="true"
+      <Sheet
+        open={mobileFilterOpen}
+        onOpenChange={setMobileFilterOpen}
+        swipeDirection="left"
+      >
+        <SheetContent side="left" aria-label="Filter Options">
+          <SheetHeader className="mb-6">
+            <SheetTitle className="font-sans text-[1.125rem] font-semibold">
+              Filter Selection
+            </SheetTitle>
+            <button
+              type="button"
+              onClick={() => setMobileFilterOpen(false)}
+              aria-label="Close filters"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <X size={20} />
+            </button>
+          </SheetHeader>
+          <ProductFilters
+            filters={filterParams}
+            onFilterChange={handleFilterChange}
+            onResetFilters={() => {
+              handleResetFilters();
+              setMobileFilterOpen(false);
+            }}
+            hideCategoryFilter
+            className="border-none p-0 static bg-transparent"
           />
-          <div
-            className="mobile-drawer open"
-            style={{ width: '85%', maxWidth: '340px' }}
-            role="dialog"
-            aria-label="Filter Options"
-          >
-            <div className="mobile-drawer-header">
-              <span style={{ fontSize: '1.125rem', fontWeight: 600 }}>Filter Selection</span>
-              <button type="button" onClick={() => setMobileFilterOpen(false)} aria-label="Close filters">
-                <X size={20} />
-              </button>
-            </div>
-            <ProductFilters
-              filters={filterParams}
-              onFilterChange={handleFilterChange}
-              onResetFilters={() => {
-                handleResetFilters();
+          <div className="mt-6">
+            <Button
+              variant="primary"
+              fullWidth
+              onClick={() => {
                 setMobileFilterOpen(false);
+                scrollToListTop();
               }}
-              hideCategoryFilter
-            />
-            <div style={{ marginTop: '24px' }}>
-              <Button
-                variant="primary"
-                fullWidth
-                onClick={() => {
-                  setMobileFilterOpen(false);
-                  scrollToListTop();
-                }}
-              >
-                Apply Filters ({products.length} Pieces)
-              </Button>
-            </div>
+            >
+              Apply Filters ({products.length} Pieces)
+            </Button>
           </div>
-        </>
-      )}
-
-      <style>{`
-        @media (max-width: 960px) {
-          .filter-sidebar {
-            display: none !important;
-          }
-          .mobile-filter-btn {
-            display: inline-flex !important;
-          }
-        }
-      `}</style>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

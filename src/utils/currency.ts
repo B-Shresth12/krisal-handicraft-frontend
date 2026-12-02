@@ -80,3 +80,7 @@ export function formatCurrency(
 
   return `$${formattedUsd}`;
 }
+
+export const formatPrice = formatCurrency;
+export const toDisplayAmount = convertFromUsd;
+export const toUsdAmount = convertToUsd;

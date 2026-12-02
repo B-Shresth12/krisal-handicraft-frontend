@@ -1,5 +1,32 @@
-import React from 'react';
-import { useCurrency } from '../../context/CurrencyContext';
+import { cva } from 'class-variance-authority';
+import { useCurrency } from '@/hooks/useCurrency';
+import { cn } from '@/lib/utils';
+
+const currentPriceVariants = cva('font-sans font-bold text-foreground tabular-nums', {
+  variants: {
+    size: {
+      sm: 'text-[0.875rem]',
+      md: 'text-[0.96875rem]',
+      lg: 'text-[1.625rem]',
+    },
+  },
+  defaultVariants: {
+    size: 'md',
+  },
+});
+
+const originalPriceVariants = cva('line-through text-muted-subtle tabular-nums', {
+  variants: {
+    size: {
+      sm: 'text-[0.75rem]',
+      md: 'text-[0.8125rem]',
+      lg: 'text-[1rem]',
+    },
+  },
+  defaultVariants: {
+    size: 'md',
+  },
+});
 
 export interface PriceProps {
   price: number;
@@ -20,14 +47,11 @@ export default function Price({
   const originalPriceFormatted = originalPrice ? formatPrice(originalPrice) : null;
   const hasDiscount = Boolean(originalPrice && originalPrice > price);
 
-  const currentClass = size === 'lg' ? 'pdp-price-large' : 'price-current';
-  const originalClass = size === 'lg' ? 'pdp-price-original' : 'price-original';
-
   return (
-    <div className={`price-wrap ${className}`.trim()}>
-      <span className={currentClass}>{currentPriceFormatted}</span>
+    <div className={cn('flex items-baseline gap-1.5', className)}>
+      <span className={currentPriceVariants({ size })}>{currentPriceFormatted}</span>
       {hasDiscount && (
-        <span className={originalClass}>{originalPriceFormatted}</span>
+        <span className={originalPriceVariants({ size })}>{originalPriceFormatted}</span>
       )}
     </div>
   );

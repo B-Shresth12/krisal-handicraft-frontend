@@ -1,9 +1,9 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link } from '@tanstack/react-router';
 import { X, ShoppingBag, Search, Globe } from 'lucide-react';
-import { useCart } from '../../context/CartContext';
-import { useCurrency } from '../../context/CurrencyContext';
-import BrandLogo from '../common/BrandLogo';
+import { useCart } from '@/hooks/useCart';
+import { useCurrency } from '@/hooks/useCurrency';
+import BrandLogo from '@/components/common/BrandLogo';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 export interface MobileMenuProps {
   isOpen: boolean;
@@ -11,82 +11,138 @@ export interface MobileMenuProps {
   onOpenSearch?: () => void;
 }
 
+const MOBILE_LINK_BASE =
+  'font-display text-[1.35rem] text-foreground block py-2 transition-colors duration-150 hover:text-accent-text';
+const MOBILE_LINK_ACTIVE = 'text-accent-text';
+
 export default function MobileMenu({ isOpen, onClose, onOpenSearch }: MobileMenuProps) {
   const { cartCount, openCart } = useCart();
   const { currency, toggleCurrency } = useCurrency();
 
-  if (!isOpen) return null;
-
   return (
-    <>
-      <div
-        className={`mobile-drawer-overlay ${isOpen ? 'open' : ''}`}
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div className={`mobile-drawer ${isOpen ? 'open' : ''}`} role="dialog" aria-modal="true" aria-label="Mobile Navigation">
-        <div className="mobile-drawer-header">
+    <Sheet open={isOpen} onOpenChange={(open) => (!open ? onClose() : undefined)} swipeDirection="left">
+      <SheetContent side="left" aria-label="Mobile Navigation">
+        <SheetHeader className="mb-6">
+          <SheetTitle className="sr-only">Mobile Navigation</SheetTitle>
           <BrandLogo size="sm" />
-          <button type="button" onClick={onClose} aria-label="Close menu" style={{ color: 'var(--text-secondary)' }}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="text-muted-foreground hover:text-foreground transition-colors"
+          >
             <X size={20} />
           </button>
-        </div>
+        </SheetHeader>
 
         <nav>
-          <ul className="mobile-nav-list">
+          <ul className="flex flex-col gap-2 list-none p-0 m-0">
             <li>
-              <NavLink to="/" className="mobile-nav-link" onClick={onClose} end>
+              <Link
+                to="/"
+                className={MOBILE_LINK_BASE}
+                activeProps={{ className: MOBILE_LINK_ACTIVE }}
+                activeOptions={{ exact: true }}
+                onClick={onClose}
+              >
                 Home
-              </NavLink>
+              </Link>
             </li>
             <li>
-              <NavLink to="/shop" className="mobile-nav-link" onClick={onClose} end>
+              <Link
+                to="/shop"
+                className={MOBILE_LINK_BASE}
+                activeProps={{ className: MOBILE_LINK_ACTIVE }}
+                activeOptions={{ exact: true, includeSearch: true }}
+                onClick={onClose}
+              >
                 All Offerings
-              </NavLink>
+              </Link>
             </li>
             <li>
-              <NavLink to="/shop?category=chakra-set" className="mobile-nav-link" onClick={onClose}>
+              <Link
+                to="/shop"
+                search={{ category: 'chakra-set' }}
+                className={MOBILE_LINK_BASE}
+                activeProps={{ className: MOBILE_LINK_ACTIVE }}
+                activeOptions={{ includeSearch: true }}
+                onClick={onClose}
+              >
                 Chakra Sets
-              </NavLink>
+              </Link>
             </li>
             <li>
-              <NavLink to="/shop?category=full-moon-bowl" className="mobile-nav-link" onClick={onClose}>
+              <Link
+                to="/shop"
+                search={{ category: 'full-moon-bowl' }}
+                className={MOBILE_LINK_BASE}
+                activeProps={{ className: MOBILE_LINK_ACTIVE }}
+                activeOptions={{ includeSearch: true }}
+                onClick={onClose}
+              >
                 Full Moon Bowls
-              </NavLink>
+              </Link>
             </li>
             <li>
-              <NavLink to="/shop?category=gong" className="mobile-nav-link" onClick={onClose}>
+              <Link
+                to="/shop"
+                search={{ category: 'gong' }}
+                className={MOBILE_LINK_BASE}
+                activeProps={{ className: MOBILE_LINK_ACTIVE }}
+                activeOptions={{ includeSearch: true }}
+                onClick={onClose}
+              >
                 Himalayan Gongs
-              </NavLink>
+              </Link>
             </li>
             <li>
-              <NavLink to="/shop?category=special-hand-carving" className="mobile-nav-link" onClick={onClose}>
+              <Link
+                to="/shop"
+                search={{ category: 'special-hand-carving' }}
+                className={MOBILE_LINK_BASE}
+                activeProps={{ className: MOBILE_LINK_ACTIVE }}
+                activeOptions={{ includeSearch: true }}
+                onClick={onClose}
+              >
                 Hand-Carved Bowls
-              </NavLink>
+              </Link>
             </li>
             <li>
-              <NavLink to="/shop?category=black-bowl" className="mobile-nav-link" onClick={onClose}>
-                Black & Therapy Bowls
-              </NavLink>
+              <Link
+                to="/shop"
+                search={{ category: 'black-bowl' }}
+                className={MOBILE_LINK_BASE}
+                activeProps={{ className: MOBILE_LINK_ACTIVE }}
+                activeOptions={{ includeSearch: true }}
+                onClick={onClose}
+              >
+                Black &amp; Therapy Bowls
+              </Link>
             </li>
             <li>
-              <NavLink to="/shop?category=tingsha" className="mobile-nav-link" onClick={onClose}>
-                Tingsha & Prayer Wheels
-              </NavLink>
+              <Link
+                to="/shop"
+                search={{ category: 'tingsha' }}
+                className={MOBILE_LINK_BASE}
+                activeProps={{ className: MOBILE_LINK_ACTIVE }}
+                activeOptions={{ includeSearch: true }}
+                onClick={onClose}
+              >
+                Tingsha &amp; Prayer Wheels
+              </Link>
             </li>
           </ul>
         </nav>
 
-        <div className="mobile-drawer-footer">
-          <div className="flex items-center justify-between" style={{ marginBottom: '16px' }}>
+        <div className="mt-auto pt-8 border-t border-border">
+          <div className="flex items-center justify-between mb-4">
             <button
               type="button"
               onClick={() => {
                 onClose();
                 if (onOpenSearch) onOpenSearch();
               }}
-              className="flex items-center"
-              style={{ gap: '8px', color: 'var(--text-secondary)', fontSize: '0.84375rem' }}
+              className="flex items-center gap-2 text-muted-foreground text-[0.84375rem] hover:text-foreground transition-colors"
             >
               <Search size={16} /> Search catalog
             </button>
@@ -96,28 +152,27 @@ export default function MobileMenu({ isOpen, onClose, onOpenSearch }: MobileMenu
                 onClose();
                 openCart();
               }}
-              className="flex items-center"
-              style={{ gap: '8px', color: 'var(--accent-text)', fontWeight: 600, fontSize: '0.84375rem' }}
+              className="flex items-center gap-2 text-accent-text font-semibold text-[0.84375rem]"
             >
               <ShoppingBag size={16} /> Cart ({cartCount})
             </button>
           </div>
-          <div className="flex items-center justify-between" style={{ marginBottom: '12px' }}>
+          <div className="flex items-center justify-between mb-3">
             <button
               type="button"
               onClick={toggleCurrency}
-              className="currency-toggle-btn"
+              className="inline-flex items-center gap-[5px] h-[34px] px-2.5 rounded-sm border border-border bg-background text-foreground text-[0.75rem] font-bold tracking-[0.05em] whitespace-nowrap shrink-0 transition-all duration-150 hover:bg-secondary hover:border-border-strong"
               aria-label={`Switch currency (currently ${currency})`}
             >
-              <Globe size={13} color="var(--accent-text)" aria-hidden="true" />
+              <Globe size={13} className="text-accent-text" aria-hidden="true" />
               <span>Currency: {currency}</span>
             </button>
           </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+          <p className="text-[0.75rem] text-muted-subtle">
             Krisal Handicraft · Handmade in the Himalayas, Made for Your Peace.
           </p>
         </div>
-      </div>
-    </>
+      </SheetContent>
+    </Sheet>
   );
 }

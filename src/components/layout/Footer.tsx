@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import * as React from 'react';
+import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { MapPin, Mail, Send, ExternalLink } from 'lucide-react';
-import { useToast } from '../../context/ToastContext';
-import { useCurrency } from '../../context/CurrencyContext';
-import { SHIPPING_METHODS } from '../../services/orderService';
-import { storeConfig } from '../../data/storeConfig';
-import Button from '../common/Button';
-import BrandLogo from '../common/BrandLogo';
+import { useToast } from '@/hooks/useToast';
+import { useCurrency } from '@/hooks/useCurrency';
+import { SHIPPING_METHODS } from '@/services/orderService';
+import { storeConfig } from '@/data/storeConfig';
+import { validateNewsletterEmail } from '@/lib/validation';
+import Button from '@/components/common/Button';
+import BrandLogo from '@/components/common/BrandLogo';
+import { Input } from '@/components/ui/input';
+import { FieldError } from '@/components/ui/field';
 
 export default function Footer() {
-  const { addToast } = useToast();
+  const { showToast } = useToast();
   const { currency, formatPrice } = useCurrency();
   const [email, setEmail] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
@@ -17,44 +21,47 @@ export default function Footer() {
 
   const handleNewsletterSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email || !emailRegex.test(email)) {
-      setEmailError('Please enter a valid email address.');
+    const validationError = validateNewsletterEmail(email);
+    if (validationError) {
+      setEmailError(validationError);
       return;
     }
 
     setEmailError('');
     setNewsletterSubscribed(true);
-    addToast('Thank you for subscribing to Krisal Handicraft updates.');
+    showToast('Thank you for subscribing to Krisal Handicraft updates.');
     setEmail('');
   };
 
   return (
-    <footer className="site-footer">
+    <footer className="bg-secondary border-t border-border pt-[50px] pb-6">
       <div className="container">
         {/* 4-column Footer Grid */}
-        <div className="footer-grid">
+        <div className="grid grid-cols-[1.8fr_1fr_1fr_1fr] max-lglayout:grid-cols-2 max-fold:grid-cols-1 gap-8 mb-8">
           {/* Column 1: Brand Info */}
           <div>
-            <Link to="/" className="brand-wordmark" style={{ marginBottom: '12px' }} aria-label="Krisal Handicraft">
+            <Link
+              to="/"
+              className="font-display text-[1.5rem] font-bold tracking-[0.04em] text-foreground inline-flex items-center gap-2 whitespace-nowrap shrink-0 leading-none mb-3"
+              aria-label="Krisal Handicraft"
+            >
               <BrandLogo size="lg" />
             </Link>
-            <p style={{ fontSize: '0.84375rem', color: 'var(--muted-foreground)', maxWidth: '320px', lineHeight: 1.6, marginBottom: '14px' }}>
+            <p className="text-[0.84375rem] text-muted-foreground max-w-[320px] leading-[1.6] mb-3.5">
               Krisal Handicraft (FullMoonChakra) — authentic Nepalese singing bowls, 7-chakra sets, Himalayan gongs, and ritual meditation tools handcrafted in Kathmandu.
             </p>
-            <div style={{ fontSize: '0.8125rem', color: 'var(--muted-foreground)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <span className="flex items-center" style={{ gap: '6px' }}>
-                <MapPin size={14} color="var(--accent-text)" /> {storeConfig.location}
+            <div className="text-[0.8125rem] text-muted-foreground flex flex-col gap-1.5">
+              <span className="flex items-center gap-1.5">
+                <MapPin size={14} className="text-accent-text shrink-0" /> {storeConfig.location}
               </span>
-              <span className="flex items-center" style={{ gap: '6px' }}>
-                <Mail size={14} color="var(--accent-text)" /> {storeConfig.contact.email}
+              <span className="flex items-center gap-1.5">
+                <Mail size={14} className="text-accent-text shrink-0" /> {storeConfig.contact.email}
               </span>
               <a
                 href={storeConfig.etsyShopUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center"
-                style={{ gap: '6px', color: 'var(--accent-text)', fontWeight: 600, marginTop: '2px' }}
+                className="flex items-center gap-1.5 text-accent-text font-semibold mt-0.5 hover:underline"
               >
                 FullMoonChakra on Etsy <ExternalLink size={12} />
               </a>
@@ -63,33 +70,71 @@ export default function Footer() {
 
           {/* Column 2: Explore Shop */}
           <div>
-            <h4 className="footer-col-title">Shop Offerings</h4>
-            <ul className="footer-links">
-              <li><Link to="/shop" className="footer-link">All Offerings</Link></li>
-              <li><Link to="/shop?category=chakra-set" className="footer-link">Chakra Sets</Link></li>
-              <li><Link to="/shop?category=full-moon-bowl" className="footer-link">Full Moon Bowls</Link></li>
-              <li><Link to="/shop?category=gong" className="footer-link">Himalayan Gongs</Link></li>
-              <li><Link to="/shop?category=special-hand-carving" className="footer-link">Hand-Carved Bowls</Link></li>
-              <li><Link to="/shop?category=tingsha" className="footer-link">Tingsha & Prayer Wheels</Link></li>
+            <h4 className="font-sans text-[0.8125rem] tracking-[0.08em] uppercase text-foreground mb-2 font-bold">
+              Shop Offerings
+            </h4>
+            <ul className="list-none flex flex-col gap-2 p-0 m-0">
+              <li>
+                <Link to="/shop" className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150">
+                  All Offerings
+                </Link>
+              </li>
+              <li>
+                <Link to="/shop" search={{ category: 'chakra-set' }} className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150">
+                  Chakra Sets
+                </Link>
+              </li>
+              <li>
+                <Link to="/shop" search={{ category: 'full-moon-bowl' }} className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150">
+                  Full Moon Bowls
+                </Link>
+              </li>
+              <li>
+                <Link to="/shop" search={{ category: 'gong' }} className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150">
+                  Himalayan Gongs
+                </Link>
+              </li>
+              <li>
+                <Link to="/shop" search={{ category: 'special-hand-carving' }} className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150">
+                  Hand-Carved Bowls
+                </Link>
+              </li>
+              <li>
+                <Link to="/shop" search={{ category: 'tingsha' }} className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150">
+                  Tingsha &amp; Prayer Wheels
+                </Link>
+              </li>
             </ul>
           </div>
 
           {/* Column 3: Customer Care & Social */}
           <div>
-            <h4 className="footer-col-title">Artisan Studio & Care</h4>
-            <ul className="footer-links">
-              <li><Link to="/cart" className="footer-link">Shopping Bag</Link></li>
-              <li><Link to="/checkout" className="footer-link">Checkout & Dispatch</Link></li>
+            <h4 className="font-sans text-[0.8125rem] tracking-[0.08em] uppercase text-foreground mb-2 font-bold">
+              Artisan Studio &amp; Care
+            </h4>
+            <ul className="list-none flex flex-col gap-2 p-0 m-0">
+              <li>
+                <Link to="/cart" className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150">
+                  Shopping Bag
+                </Link>
+              </li>
+              <li>
+                <Link to="/checkout" className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150">
+                  Checkout &amp; Dispatch
+                </Link>
+              </li>
               <li>
                 <a
                   href="#shipping"
                   onClick={(e) => {
                     e.preventDefault();
-                    addToast(`Free worldwide delivery on orders over ${formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })}.`);
+                    showToast(
+                      `Free worldwide delivery on orders over ${formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })}.`
+                    );
                   }}
-                  className="footer-link"
+                  className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150"
                 >
-                  Shipping & Protective Packing
+                  Shipping &amp; Protective Packing
                 </a>
               </li>
               <li>
@@ -97,7 +142,7 @@ export default function Footer() {
                   href={storeConfig.contact.socialLinks.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="footer-link"
+                  className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150"
                 >
                   Instagram (@fullmoon_chakra)
                 </a>
@@ -107,7 +152,7 @@ export default function Footer() {
                   href={storeConfig.contact.socialLinks.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="footer-link"
+                  className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150"
                 >
                   Facebook Atelier Page
                 </a>
@@ -117,29 +162,21 @@ export default function Footer() {
 
           {/* Column 4: Newsletter */}
           <div>
-            <h4 className="footer-col-title">Full Moon Releases</h4>
-            <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: '12px' }}>
+            <h4 className="font-sans text-[0.8125rem] tracking-[0.08em] uppercase text-foreground mb-2 font-bold">
+              Full Moon Releases
+            </h4>
+            <p className="text-[0.8125rem] text-muted-foreground mb-3">
               Receive notes on newly forged full-moon bowls, chakra sets, and seasonal studio offers.
             </p>
 
             {newsletterSubscribed ? (
-              <div
-                style={{
-                  background: 'var(--accent-subtle)',
-                  border: '1px solid var(--accent-border)',
-                  padding: '10px 14px',
-                  borderRadius: 'var(--radius-sm)',
-                  color: 'var(--accent-text)',
-                  fontSize: '0.8125rem',
-                  fontWeight: 600,
-                }}
-              >
+              <div className="bg-accent-subtle border border-accent-border py-2.5 px-3.5 rounded-sm text-accent-text text-[0.8125rem] font-semibold">
                 Thank you for subscribing to Krisal Handicraft!
               </div>
             ) : (
               <form onSubmit={handleNewsletterSubmit}>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <input
+                <div className="flex gap-1.5">
+                  <Input
                     type="email"
                     placeholder="Enter your email"
                     value={email}
@@ -147,30 +184,27 @@ export default function Footer() {
                       setEmail(e.target.value);
                       if (emailError) setEmailError('');
                     }}
-                    className={`form-input ${emailError ? 'error' : ''}`}
-                    style={{ flex: 1, padding: '8px 10px', fontSize: '0.8125rem' }}
+                    inputSize="sm"
+                    error={Boolean(emailError)}
+                    className="flex-1 py-2 px-2.5"
                     aria-label="Email for newsletter"
                   />
-                  <Button type="submit" variant="primary" style={{ padding: '8px 14px' }}>
+                  <Button type="submit" variant="primary" className="py-2 px-3.5">
                     <Send size={14} />
                   </Button>
                 </div>
-                {emailError && (
-                  <span className="field-error" style={{ display: 'block', marginTop: '4px' }}>
-                    {emailError}
-                  </span>
-                )}
+                {emailError && <FieldError message={emailError} className="block mt-1" />}
               </form>
             )}
           </div>
         </div>
 
         {/* Footer Bottom */}
-        <div className="footer-bottom">
+        <div className="flex items-center justify-between flex-wrap gap-2 pt-4 border-t border-border-subtle text-[0.75rem] text-muted-foreground">
           <div>
             &copy; {new Date().getFullYear()} Krisal Handicraft · FullMoonChakra. Handcrafted in Kathmandu, Nepal.
           </div>
-          <div className="flex items-center" style={{ gap: '16px' }}>
+          <div className="flex items-center gap-4">
             <span>Currency: {currency}</span>
             <span aria-hidden="true">·</span>
             <span>Kathmandu, Nepal</span>

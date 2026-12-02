@@ -1,7 +1,6 @@
-import React from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { PackageOpen, type LucideIcon } from 'lucide-react';
-import Button from './Button';
-import { useNavigate } from 'react-router-dom';
+import Button from '@/components/common/Button';
 
 export interface EmptyStateProps {
   icon?: LucideIcon;
@@ -26,17 +25,17 @@ export default function EmptyState({
     if (onAction) {
       onAction();
     } else if (actionTo) {
-      navigate(actionTo);
+      void navigate({ to: actionTo });
     }
   };
 
   return (
-    <div className="empty-state">
-      <div className="empty-state-icon">
+    <div className="text-center py-[60px] px-4 max-w-[440px] mx-auto">
+      <div className="text-muted-subtle mb-2 flex justify-center">
         <Icon size={44} strokeWidth={1.2} />
       </div>
-      <h3 className="empty-state-title">{title}</h3>
-      <p className="empty-state-desc">{description}</p>
+      <h3 className="font-display text-[1.625rem] mb-1.5 text-foreground">{title}</h3>
+      <p className="text-muted-foreground text-[0.90625rem] mb-6">{description}</p>
       {actionLabel && (
         <Button variant="gold-outline" onClick={handleAction}>
           {actionLabel}

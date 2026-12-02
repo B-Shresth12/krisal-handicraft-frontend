@@ -1,4 +1,4 @@
-import React from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export interface LoadingStateProps {
   count?: number;
@@ -7,35 +7,14 @@ export interface LoadingStateProps {
 
 export default function LoadingState({ count = 6, height = 340 }: LoadingStateProps) {
   return (
-    <div className="product-grid" aria-busy="true" aria-label="Loading products">
+    <div
+      className="grid grid-cols-3 max-nav:grid-cols-2 max-smgrid:grid-cols-1 gap-6 max-nav:gap-4"
+      aria-busy="true"
+      aria-label="Loading products"
+    >
       {Array.from({ length: count }).map((_, idx) => (
-        <div
-          key={idx}
-          style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-color)',
-            borderRadius: 'var(--radius-xs)',
-            height: `${height}px`,
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent)',
-              animation: 'skeletonShimmer 1.5s infinite',
-            }}
-          />
-        </div>
+        <Skeleton key={idx} style={{ height: `${height}px` }} />
       ))}
-      <style>{`
-        @keyframes skeletonShimmer {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-      `}</style>
     </div>
   );
 }

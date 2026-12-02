@@ -1,7 +1,6 @@
-import React from 'react';
-import ProductCard from './ProductCard';
-import EmptyState from '../common/EmptyState';
-import type { Product } from '../../types/store';
+import ProductCard from '@/components/product/ProductCard';
+import EmptyState from '@/components/common/EmptyState';
+import type { Product } from '@/types/store';
 
 export interface ProductGridProps {
   products?: Product[];
@@ -30,7 +29,10 @@ export default function ProductGrid({
     );
   }
 
-  const gridClass = columns === 4 ? 'product-grid-4' : 'product-grid';
+  const gridClass =
+    columns === 4
+      ? 'grid grid-cols-4 max-widegrid:grid-cols-3 max-tablet:grid-cols-2 max-fold:grid-cols-1 gap-6'
+      : 'grid grid-cols-3 max-nav:grid-cols-2 max-smgrid:grid-cols-1 gap-6 max-nav:gap-4';
 
   return (
     <div className={gridClass}>

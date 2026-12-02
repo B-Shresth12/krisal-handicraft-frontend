@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import * as React from 'react';
+import { useReducer, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -12,72 +11,201 @@ import {
   ArrowRight,
   ShoppingBag,
 } from 'lucide-react';
-import { useCart } from '../context/CartContext';
-import { useCurrency } from '../context/CurrencyContext';
-import { useToast } from '../context/ToastContext';
+import { useCart } from '@/hooks/useCart';
+import { useCurrency } from '@/hooks/useCurrency';
+import { useToast } from '@/hooks/useToast';
 import {
   orderService,
   SHIPPING_METHODS,
   PAYMENT_METHODS,
-} from '../services/orderService';
-import { checkoutSchema, type CheckoutFormValues } from '../schemas/checkoutSchema';
-import Breadcrumbs from '../components/common/Breadcrumbs';
-import Button from '../components/common/Button';
-import EmptyState from '../components/common/EmptyState';
-import type { DemoOrder, OrderPayload } from '../types/store';
+} from '@/services/orderService';
+import {
+  validateCheckoutField,
+  validateCheckoutForm,
+  type CheckoutFieldName,
+  type CheckoutFormErrors,
+  type CheckoutFormValues,
+} from '@/lib/validation';
+import { cn } from '@/lib/utils';
+import Breadcrumbs from '@/components/common/Breadcrumbs';
+import Button from '@/components/common/Button';
+import IconButton from '@/components/common/IconButton';
+import EmptyState from '@/components/common/EmptyState';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import type { DemoOrder, OrderPayload, PaymentMethodId, ShippingMethodId } from '@/types/store';
+
+const PROVINCES = [
+  { value: 'Bagmati Province', label: 'Bagmati Province' },
+  { value: 'Gandaki Province', label: 'Gandaki Province' },
+  { value: 'Koshi Province', label: 'Koshi Province' },
+  { value: 'Madhesh Province', label: 'Madhesh Province' },
+  { value: 'Lumbini Province', label: 'Lumbini Province' },
+  { value: 'Karnali Province', label: 'Karnali Province' },
+  { value: 'Sudurpashchim Province', label: 'Sudurpashchim Province' },
+];
+
+const INITIAL_CHECKOUT_VALUES: CheckoutFormValues = {
+  fullName: '',
+  email: '',
+  phone: '',
+  address: '',
+  city: 'Kathmandu',
+  province: 'Bagmati Province',
+  postalCode: '44600',
+  country: 'Nepal',
+  orderNotes: '',
+  useShippingForBilling: true,
+  billingFullName: '',
+  billingAddress: '',
+  billingCity: 'Kathmandu',
+  billingProvince: 'Bagmati Province',
+  billingPostalCode: '44600',
+  billingCountry: 'Nepal',
+  deliveryMethod: 'standard',
+  paymentMethod: 'cod',
+  simCardName: '',
+  simCardNumber: '',
+  simCardExpiry: '',
+};
+
+const FIELD_INPUT_IDS: Partial<Record<CheckoutFieldName, string>> = {
+  fullName: 'ship-fullname',
+  email: 'ship-email',
+  phone: 'ship-phone',
+  country: 'ship-country',
+  address: 'ship-address',
+  city: 'ship-city',
+  province: 'ship-province',
+  orderNotes: 'ship-notes',
+  billingFullName: 'billing-fullname',
+  billingAddress: 'billing-address',
+  billingCity: 'billing-city',
+  billingPostalCode: 'billing-postal',
+  simCardName: 'sim-card-name',
+  simCardNumber: 'sim-card-number',
+  simCardExpiry: 'sim-card-expiry',
+};
+
+interface CheckoutFormState {
+  values: CheckoutFormValues;
+  errors: CheckoutFormErrors;
+  touched: Partial<Record<CheckoutFieldName, boolean>>;
+  isSubmitting: boolean;
+}
+
+type CheckoutAction =
+  | {
+      type: 'SET_FIELD';
+      field: CheckoutFieldName;
+      value: CheckoutFormValues[CheckoutFieldName];
+    }
+  | { type: 'BLUR_FIELD'; field: CheckoutFieldName }
+  | { type: 'SET_ERRORS'; errors: CheckoutFormErrors }
+  | { type: 'SET_SUBMITTING'; isSubmitting: boolean };
+
+function checkoutReducer(state: CheckoutFormState, action: CheckoutAction): CheckoutFormState {
+  switch (action.type) {
+    case 'SET_FIELD': {
+      const nextValues = {
+        ...state.values,
+        [action.field]: action.value,
+      } as CheckoutFormValues;
+
+      const nextErrors = { ...state.errors };
+      if (state.touched[action.field] || nextErrors[action.field]) {
+        const err = validateCheckoutField(action.field, nextValues);
+        if (err) {
+          nextErrors[action.field] = err;
+        } else {
+          delete nextErrors[action.field];
+        }
+      }
+
+      if (action.field === 'useShippingForBilling' && action.value === true) {
+        delete nextErrors.billingFullName;
+        delete nextErrors.billingAddress;
+        delete nextErrors.billingCity;
+      }
+
+      if (action.field === 'paymentMethod' && action.value !== 'card') {
+        delete nextErrors.simCardName;
+      }
+
+      return {
+        ...state,
+        values: nextValues,
+        errors: nextErrors,
+      };
+    }
+
+    case 'BLUR_FIELD': {
+      const err = validateCheckoutField(action.field, state.values);
+      const nextErrors = { ...state.errors };
+      if (err) {
+        nextErrors[action.field] = err;
+      } else {
+        delete nextErrors[action.field];
+      }
+      return {
+        ...state,
+        touched: { ...state.touched, [action.field]: true },
+        errors: nextErrors,
+      };
+    }
+
+    case 'SET_ERRORS':
+      return {
+        ...state,
+        errors: action.errors,
+      };
+
+    case 'SET_SUBMITTING':
+      return {
+        ...state,
+        isSubmitting: action.isSubmitting,
+      };
+  }
+}
 
 export default function Checkout() {
   const navigate = useNavigate();
   const { items, subtotal, clearCart } = useCart();
   const { formatPrice } = useCurrency();
-  const { addToast } = useToast();
+  const { showToast } = useToast();
 
   const [orderConfirmation, setOrderConfirmation] = useState<DemoOrder | null>(null);
 
-  // React Hook Form initialization with Zod Schema validation
-  const {
-    register,
-    handleSubmit,
-    watch,
-    formState: { errors, isSubmitting },
-  } = useForm<CheckoutFormValues>({
-    resolver: zodResolver(checkoutSchema),
-    defaultValues: {
-      fullName: '',
-      email: '',
-      phone: '',
-      address: '',
-      city: 'Kathmandu',
-      province: 'Bagmati Province',
-      postalCode: '44600',
-      country: 'Nepal',
-      orderNotes: '',
-      useShippingForBilling: true,
-      billingFullName: '',
-      billingAddress: '',
-      billingCity: 'Kathmandu',
-      billingProvince: 'Bagmati Province',
-      billingPostalCode: '44600',
-      billingCountry: 'Nepal',
-      deliveryMethod: 'standard',
-      paymentMethod: 'cod',
-      simCardName: '',
-      simCardNumber: '',
-      simCardExpiry: '',
-    },
+  const [state, dispatch] = useReducer(checkoutReducer, {
+    values: INITIAL_CHECKOUT_VALUES,
+    errors: {},
+    touched: {},
+    isSubmitting: false,
   });
 
-  const deliveryMethod = watch('deliveryMethod');
-  const paymentMethod = watch('paymentMethod');
-  const useShippingForBilling = watch('useShippingForBilling');
+  const { values, errors, isSubmitting } = state;
+  const orderTotals = orderService.calculateTotals(subtotal, values.deliveryMethod, 0);
 
-  // Dynamic order totals calculation (shared with order service)
-  const orderTotals = orderService.calculateTotals(subtotal, deliveryMethod, 0);
-
-  // If cart is empty and no confirmation modal is displayed
   if (items.length === 0 && !orderConfirmation) {
     return (
-      <div className="container" style={{ padding: '64px 24px' }}>
+      <div className="container py-16 px-6 max-md:px-4">
         <Breadcrumbs items={[{ label: 'Checkout' }]} />
         <EmptyState
           icon={ShoppingBag}
@@ -90,62 +218,96 @@ export default function Checkout() {
     );
   }
 
-  const onSubmit = async (formData: CheckoutFormValues) => {
+  const handleFieldChange = <K extends CheckoutFieldName>(
+    field: K,
+    value: CheckoutFormValues[K]
+  ) => {
+    dispatch({ type: 'SET_FIELD', field, value });
+  };
+
+  const handleFieldBlur = (field: CheckoutFieldName) => {
+    dispatch({ type: 'BLUR_FIELD', field });
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const validation = validateCheckoutForm(values);
+    if (!validation.valid) {
+      dispatch({ type: 'SET_ERRORS', errors: validation.errors });
+      if (validation.firstInvalidField) {
+        const targetId = FIELD_INPUT_IDS[validation.firstInvalidField];
+        if (targetId) {
+          const el = document.getElementById(targetId);
+          el?.focus();
+        }
+      }
+      return;
+    }
+
+    dispatch({ type: 'SET_SUBMITTING', isSubmitting: true });
     try {
       const payload: OrderPayload = {
         items,
         totals: orderTotals,
         shippingAddress: {
-          fullName: formData.fullName,
-          email: formData.email,
-          phone: formData.phone,
-          address: formData.address,
-          city: formData.city,
-          province: formData.province,
-          postalCode: formData.postalCode,
-          country: formData.country,
-          orderNotes: formData.orderNotes,
+          fullName: values.fullName,
+          email: values.email,
+          phone: values.phone,
+          address: values.address,
+          city: values.city,
+          province: values.province,
+          postalCode: values.postalCode,
+          country: values.country,
+          orderNotes: values.orderNotes,
         },
-        billingAddress: formData.useShippingForBilling
+        billingAddress: values.useShippingForBilling
           ? {
-              fullName: formData.fullName,
-              address: formData.address,
-              city: formData.city,
-              province: formData.province,
-              postalCode: formData.postalCode,
-              country: formData.country,
+              fullName: values.fullName,
+              address: values.address,
+              city: values.city,
+              province: values.province,
+              postalCode: values.postalCode,
+              country: values.country,
             }
           : {
-              fullName: formData.billingFullName || '',
-              address: formData.billingAddress || '',
-              city: formData.billingCity || '',
-              province: formData.billingProvince || '',
-              postalCode: formData.billingPostalCode || '',
-              country: formData.billingCountry || '',
+              fullName: values.billingFullName || '',
+              address: values.billingAddress || '',
+              city: values.billingCity || '',
+              province: values.billingProvince || '',
+              postalCode: values.billingPostalCode || '',
+              country: values.billingCountry || '',
             },
-        deliveryMethod: formData.deliveryMethod,
-        paymentMethod: formData.paymentMethod,
+        deliveryMethod: values.deliveryMethod,
+        paymentMethod: values.paymentMethod,
       };
 
       const result = await orderService.createOrder(payload);
       setOrderConfirmation(result);
       clearCart();
-      addToast('Simulated order placed successfully!');
+      showToast('Simulated order placed successfully!');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not place order';
-      addToast(message, 'error');
+      showToast(message, 'error');
+    } finally {
+      dispatch({ type: 'SET_SUBMITTING', isSubmitting: false });
     }
   };
 
   const copyOrderRef = () => {
     if (orderConfirmation?.orderReference) {
-      navigator.clipboard.writeText(orderConfirmation.orderReference);
-      addToast('Order reference copied to clipboard');
+      void navigator.clipboard.writeText(orderConfirmation.orderReference);
+      showToast('Order reference copied to clipboard');
     }
   };
 
+  const handleCloseConfirmation = () => {
+    setOrderConfirmation(null);
+    void navigate({ to: '/shop' });
+  };
+
   return (
-    <div className="container" style={{ padding: '32px 24px 64px' }}>
+    <div className="container pt-8 pb-16">
       <Breadcrumbs
         items={[
           { label: 'Shop', href: '/shop' },
@@ -154,385 +316,469 @@ export default function Checkout() {
         ]}
       />
 
-      <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', marginBottom: '6px' }}>
-          Checkout & Dispatch
-        </h1>
-        <p style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem' }}>
-          Complete your delivery details below. Orders over {formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })} ship free worldwide from Kathmandu.
+      <div className="mb-7">
+        <h1 className="font-display text-[2rem] mb-1.5">Checkout &amp; Dispatch</h1>
+        <p className="text-muted-foreground text-[0.875rem]">
+          Complete your delivery details below. Orders over{' '}
+          {formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })} ship
+          free worldwide from Kathmandu.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1.6fr 1.1fr',
-            gap: 'var(--space-2xl)',
-            alignItems: 'start',
-          }}
-          className="checkout-layout-grid"
-        >
+      <form onSubmit={(e) => void handleSubmit(e)} noValidate>
+        <div className="grid grid-cols-[1.6fr_1.1fr] gap-12 items-start max-lglayout:grid-cols-1 max-lglayout:gap-8">
           {/* Left Column: Checkout Steps */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
+          <div className="flex flex-col gap-6">
             {/* Step 1: Delivery Address */}
-            <section className="checkout-card" aria-labelledby="shipping-heading">
-              <h2 id="shipping-heading" className="checkout-card-title">
-                <span className="step-num">1</span>
+            <section
+              className="bg-card border border-border rounded-md p-6 shadow-sm max-md:p-5"
+              aria-labelledby="shipping-heading"
+            >
+              <h2
+                id="shipping-heading"
+                className="font-sans text-[1rem] font-semibold tracking-[0.02em] text-foreground mb-5 pb-3 border-b border-border-subtle flex items-center gap-3"
+              >
+                <span className="w-[26px] h-[26px] rounded-full bg-primary text-primary-foreground inline-flex items-center justify-center text-[0.75rem] font-bold shrink-0">
+                  1
+                </span>
                 <span>Shipping Destination</span>
               </h2>
 
-              <div className="form-row-2">
-                <div className="form-group">
-                  <label htmlFor="ship-fullname" className="form-label">
-                    Full Recipient Name *
-                  </label>
-                  <input
+              <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1 max-md:gap-0">
+                <Field className="mb-4">
+                  <FieldLabel htmlFor="ship-fullname">Full Recipient Name *</FieldLabel>
+                  <Input
                     id="ship-fullname"
                     type="text"
-                    className={`form-input ${errors.fullName ? 'error' : ''}`}
                     placeholder="e.g. Bijay Shrestha"
-                    {...register('fullName')}
+                    value={values.fullName}
+                    onChange={(e) => handleFieldChange('fullName', e.target.value)}
+                    onBlur={() => handleFieldBlur('fullName')}
+                    error={Boolean(errors.fullName)}
                   />
-                  {errors.fullName && <span className="field-error">{errors.fullName.message}</span>}
-                </div>
+                  <FieldError message={errors.fullName} />
+                </Field>
 
-                <div className="form-group">
-                  <label htmlFor="ship-email" className="form-label">
-                    Email Notification Address *
-                  </label>
-                  <input
+                <Field className="mb-4">
+                  <FieldLabel htmlFor="ship-email">Email Notification Address *</FieldLabel>
+                  <Input
                     id="ship-email"
                     type="email"
-                    className={`form-input ${errors.email ? 'error' : ''}`}
                     placeholder="name@domain.com"
-                    {...register('email')}
+                    value={values.email}
+                    onChange={(e) => handleFieldChange('email', e.target.value)}
+                    onBlur={() => handleFieldBlur('email')}
+                    error={Boolean(errors.email)}
                   />
-                  {errors.email && <span className="field-error">{errors.email.message}</span>}
-                </div>
+                  <FieldError message={errors.email} />
+                </Field>
               </div>
 
-              <div className="form-row-2">
-                <div className="form-group">
-                  <label htmlFor="ship-phone" className="form-label">
-                    Mobile Phone (Courier SMS & Call) *
-                  </label>
-                  <input
+              <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1 max-md:gap-0">
+                <Field className="mb-4">
+                  <FieldLabel htmlFor="ship-phone">
+                    Mobile Phone (Courier SMS &amp; Call) *
+                  </FieldLabel>
+                  <Input
                     id="ship-phone"
                     type="tel"
-                    className={`form-input ${errors.phone ? 'error' : ''}`}
                     placeholder="98XXXXXXXX"
-                    {...register('phone')}
+                    value={values.phone}
+                    onChange={(e) => handleFieldChange('phone', e.target.value)}
+                    onBlur={() => handleFieldBlur('phone')}
+                    error={Boolean(errors.phone)}
                   />
-                  {errors.phone && <span className="field-error">{errors.phone.message}</span>}
-                </div>
+                  <FieldError message={errors.phone} />
+                </Field>
 
-                <div className="form-group">
-                  <label htmlFor="ship-country" className="form-label">
-                    Country
-                  </label>
-                  <input
+                <Field className="mb-4">
+                  <FieldLabel htmlFor="ship-country">Country</FieldLabel>
+                  <Input
                     id="ship-country"
                     type="text"
-                    className="form-input"
-                    {...register('country')}
+                    value={values.country}
                     readOnly
-                    style={{ background: 'var(--secondary)', cursor: 'not-allowed' }}
                   />
-                </div>
+                </Field>
               </div>
 
-              <div className="form-group">
-                <label htmlFor="ship-address" className="form-label">
-                  Street Address & Residence *
-                </label>
-                <input
+              <Field className="mb-4">
+                <FieldLabel htmlFor="ship-address">Street Address &amp; Residence *</FieldLabel>
+                <Input
                   id="ship-address"
                   type="text"
-                  className={`form-input ${errors.address ? 'error' : ''}`}
                   placeholder="Street, Building, Apartment or Landmark"
-                  {...register('address')}
+                  value={values.address}
+                  onChange={(e) => handleFieldChange('address', e.target.value)}
+                  onBlur={() => handleFieldBlur('address')}
+                  error={Boolean(errors.address)}
                 />
-                {errors.address && <span className="field-error">{errors.address.message}</span>}
-              </div>
+                <FieldError message={errors.address} />
+              </Field>
 
-              <div className="form-row-2">
-                <div className="form-group">
-                  <label htmlFor="ship-city" className="form-label">
-                    City / Municipality *
-                  </label>
-                  <input
+              <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1 max-md:gap-0">
+                <Field className="mb-4">
+                  <FieldLabel htmlFor="ship-city">City / Municipality *</FieldLabel>
+                  <Input
                     id="ship-city"
                     type="text"
-                    className={`form-input ${errors.city ? 'error' : ''}`}
                     placeholder="Kathmandu / Lalitpur / Pokhara"
-                    {...register('city')}
+                    value={values.city}
+                    onChange={(e) => handleFieldChange('city', e.target.value)}
+                    onBlur={() => handleFieldBlur('city')}
+                    error={Boolean(errors.city)}
                   />
-                  {errors.city && <span className="field-error">{errors.city.message}</span>}
-                </div>
+                  <FieldError message={errors.city} />
+                </Field>
 
-                <div className="form-group">
-                  <label htmlFor="ship-province" className="form-label">
-                    Province / State
-                  </label>
-                  <select
-                    id="ship-province"
-                    className="form-input select-control"
-                    {...register('province')}
+                <Field className="mb-4">
+                  <FieldLabel htmlFor="ship-province">Province / State</FieldLabel>
+                  <Select
+                    value={values.province}
+                    items={PROVINCES}
+                    onValueChange={(val) => {
+                      if (val) handleFieldChange('province', val);
+                    }}
                   >
-                    <option value="Bagmati Province">Bagmati Province</option>
-                    <option value="Gandaki Province">Gandaki Province</option>
-                    <option value="Koshi Province">Koshi Province</option>
-                    <option value="Madhesh Province">Madhesh Province</option>
-                    <option value="Lumbini Province">Lumbini Province</option>
-                    <option value="Karnali Province">Karnali Province</option>
-                    <option value="Sudurpashchim Province">Sudurpashchim Province</option>
-                  </select>
-                </div>
+                    <SelectTrigger
+                      id="ship-province"
+                      className="w-full px-3 py-[10px] text-[0.875rem]"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PROVINCES.map((p) => (
+                        <SelectItem key={p.value} value={p.value}>
+                          {p.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
               </div>
 
-              <div className="form-group" style={{ marginTop: '8px' }}>
-                <label htmlFor="ship-notes" className="form-label">
+              <Field className="mt-2 mb-0">
+                <FieldLabel htmlFor="ship-notes">
                   Delivery Notes or Landmark (Optional)
-                </label>
-                <textarea
+                </FieldLabel>
+                <Textarea
                   id="ship-notes"
-                  className="form-input"
                   rows={2}
                   placeholder="Special instructions for courier, landmark, or gate code..."
-                  {...register('orderNotes')}
+                  value={values.orderNotes}
+                  onChange={(e) => handleFieldChange('orderNotes', e.target.value)}
+                  onBlur={() => handleFieldBlur('orderNotes')}
+                  error={Boolean(errors.orderNotes)}
                 />
-              </div>
+                <FieldError message={errors.orderNotes} />
+              </Field>
             </section>
 
             {/* Step 2: Delivery Courier Method */}
-            <section className="checkout-card" aria-labelledby="delivery-heading">
-              <h2 id="delivery-heading" className="checkout-card-title">
-                <span className="step-num">2</span>
+            <section
+              className="bg-card border border-border rounded-md p-6 shadow-sm max-md:p-5"
+              aria-labelledby="delivery-heading"
+            >
+              <h2
+                id="delivery-heading"
+                className="font-sans text-[1rem] font-semibold tracking-[0.02em] text-foreground mb-5 pb-3 border-b border-border-subtle flex items-center gap-3"
+              >
+                <span className="w-[26px] h-[26px] rounded-full bg-primary text-primary-foreground inline-flex items-center justify-center text-[0.75rem] font-bold shrink-0">
+                  2
+                </span>
                 <span>Courier Service Option</span>
               </h2>
 
-              <label
-                className={`choice-card ${deliveryMethod === 'standard' ? 'selected' : ''}`}
+              <RadioGroup
+                value={values.deliveryMethod}
+                onValueChange={(val) => {
+                  if (val === 'standard' || val === 'express') {
+                    handleFieldChange('deliveryMethod', val as ShippingMethodId);
+                  }
+                }}
+                className="gap-3"
               >
-                <div className="flex items-center" style={{ gap: '14px' }}>
-                  <input
-                    type="radio"
-                    value="standard"
-                    {...register('deliveryMethod')}
-                  />
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>
-                      {SHIPPING_METHODS.standard.name}
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
-                      Estimated {SHIPPING_METHODS.standard.deliveryTime}
+                <label
+                  className={cn(
+                    'flex items-center justify-between gap-4 p-4 border rounded-sm cursor-pointer transition-all duration-150 bg-white hover:border-border-strong',
+                    values.deliveryMethod === 'standard'
+                      ? 'border-accent-hover bg-accent-subtle'
+                      : 'border-border'
+                  )}
+                >
+                  <div className="flex items-center gap-3.5">
+                    <RadioGroupItem value="standard" />
+                    <div>
+                      <div className="font-semibold text-[0.875rem]">
+                        {SHIPPING_METHODS.standard.name}
+                      </div>
+                      <div className="text-[0.75rem] text-muted-foreground">
+                        Estimated {SHIPPING_METHODS.standard.deliveryTime}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div style={{ color: subtotal >= SHIPPING_METHODS.standard.freeThreshold ? 'var(--success)' : 'var(--foreground)', fontWeight: 600, fontSize: '0.875rem' }}>
-                  {subtotal >= SHIPPING_METHODS.standard.freeThreshold ? 'Free' : formatPrice(SHIPPING_METHODS.standard.price)}
-                </div>
-              </label>
+                  <div
+                    className={cn(
+                      'font-semibold text-[0.875rem] tabular-nums',
+                      subtotal >= SHIPPING_METHODS.standard.freeThreshold
+                        ? 'text-success'
+                        : 'text-foreground'
+                    )}
+                  >
+                    {subtotal >= SHIPPING_METHODS.standard.freeThreshold
+                      ? 'Free'
+                      : formatPrice(SHIPPING_METHODS.standard.price)}
+                  </div>
+                </label>
 
-              <label
-                className={`choice-card ${deliveryMethod === 'express' ? 'selected' : ''}`}
-              >
-                <div className="flex items-center" style={{ gap: '14px' }}>
-                  <input
-                    type="radio"
-                    value="express"
-                    {...register('deliveryMethod')}
-                  />
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>
-                      {SHIPPING_METHODS.express.name}
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
-                      Direct priority dispatch within {SHIPPING_METHODS.express.deliveryTime}
+                <label
+                  className={cn(
+                    'flex items-center justify-between gap-4 p-4 border rounded-sm cursor-pointer transition-all duration-150 bg-white hover:border-border-strong',
+                    values.deliveryMethod === 'express'
+                      ? 'border-accent-hover bg-accent-subtle'
+                      : 'border-border'
+                  )}
+                >
+                  <div className="flex items-center gap-3.5">
+                    <RadioGroupItem value="express" />
+                    <div>
+                      <div className="font-semibold text-[0.875rem]">
+                        {SHIPPING_METHODS.express.name}
+                      </div>
+                      <div className="text-[0.75rem] text-muted-foreground">
+                        Direct priority dispatch within {SHIPPING_METHODS.express.deliveryTime}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div style={{ fontWeight: 600, fontSize: '0.875rem' }} className="tabular-nums">
-                  {subtotal >= SHIPPING_METHODS.express.freeThreshold
-                    ? 'Free'
-                    : formatPrice(SHIPPING_METHODS.express.price)}
-                </div>
-              </label>
+                  <div className="font-semibold text-[0.875rem] tabular-nums text-foreground">
+                    {subtotal >= SHIPPING_METHODS.express.freeThreshold
+                      ? 'Free'
+                      : formatPrice(SHIPPING_METHODS.express.price)}
+                  </div>
+                </label>
+              </RadioGroup>
             </section>
 
             {/* Step 3: Billing Address Choice */}
-            <section className="checkout-card" aria-labelledby="billing-heading">
-              <h2 id="billing-heading" className="checkout-card-title">
-                <span className="step-num">3</span>
+            <section
+              className="bg-card border border-border rounded-md p-6 shadow-sm max-md:p-5"
+              aria-labelledby="billing-heading"
+            >
+              <h2
+                id="billing-heading"
+                className="font-sans text-[1rem] font-semibold tracking-[0.02em] text-foreground mb-5 pb-3 border-b border-border-subtle flex items-center gap-3"
+              >
+                <span className="w-[26px] h-[26px] rounded-full bg-primary text-primary-foreground inline-flex items-center justify-center text-[0.75rem] font-bold shrink-0">
+                  3
+                </span>
                 <span>Billing Information</span>
               </h2>
 
-              <label className="flex items-center" style={{ gap: '10px', cursor: 'pointer', marginBottom: '16px' }}>
-                <input
-                  type="checkbox"
-                  {...register('useShippingForBilling')}
-                  style={{ accentColor: 'var(--primary)' }}
+              <label className="inline-flex items-center gap-2.5 cursor-pointer mb-4">
+                <Checkbox
+                  checked={values.useShippingForBilling}
+                  onCheckedChange={(checked) =>
+                    handleFieldChange('useShippingForBilling', Boolean(checked))
+                  }
                 />
-                <span style={{ fontSize: '0.875rem', color: 'var(--foreground)' }}>
+                <span className="text-[0.875rem] text-foreground">
                   Use shipping destination as billing address
                 </span>
               </label>
 
-              {!useShippingForBilling && (
-                <div style={{ paddingTop: '16px', borderTop: '1px solid var(--border-subtle)' }}>
-                  <div className="form-group">
-                    <label className="form-label">Billing Full Name *</label>
-                    <input
+              {!values.useShippingForBilling && (
+                <div className="pt-4 border-t border-border-subtle">
+                  <Field className="mb-4">
+                    <FieldLabel htmlFor="billing-fullname">Billing Full Name *</FieldLabel>
+                    <Input
+                      id="billing-fullname"
                       type="text"
-                      className={`form-input ${errors.billingFullName ? 'error' : ''}`}
-                      {...register('billingFullName')}
+                      value={values.billingFullName}
+                      onChange={(e) => handleFieldChange('billingFullName', e.target.value)}
+                      onBlur={() => handleFieldBlur('billingFullName')}
+                      error={Boolean(errors.billingFullName)}
                     />
-                    {errors.billingFullName && <span className="field-error">{errors.billingFullName.message}</span>}
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Billing Street Address *</label>
-                    <input
+                    <FieldError message={errors.billingFullName} />
+                  </Field>
+
+                  <Field className="mb-4">
+                    <FieldLabel htmlFor="billing-address">Billing Street Address *</FieldLabel>
+                    <Input
+                      id="billing-address"
                       type="text"
-                      className={`form-input ${errors.billingAddress ? 'error' : ''}`}
-                      {...register('billingAddress')}
+                      value={values.billingAddress}
+                      onChange={(e) => handleFieldChange('billingAddress', e.target.value)}
+                      onBlur={() => handleFieldBlur('billingAddress')}
+                      error={Boolean(errors.billingAddress)}
                     />
-                    {errors.billingAddress && <span className="field-error">{errors.billingAddress.message}</span>}
-                  </div>
-                  <div className="form-row-2">
-                    <div className="form-group">
-                      <label className="form-label">Billing City *</label>
-                      <input
+                    <FieldError message={errors.billingAddress} />
+                  </Field>
+
+                  <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1 max-md:gap-0">
+                    <Field className="mb-4">
+                      <FieldLabel htmlFor="billing-city">Billing City *</FieldLabel>
+                      <Input
+                        id="billing-city"
                         type="text"
-                        className={`form-input ${errors.billingCity ? 'error' : ''}`}
-                        {...register('billingCity')}
+                        value={values.billingCity}
+                        onChange={(e) => handleFieldChange('billingCity', e.target.value)}
+                        onBlur={() => handleFieldBlur('billingCity')}
+                        error={Boolean(errors.billingCity)}
                       />
-                      {errors.billingCity && <span className="field-error">{errors.billingCity.message}</span>}
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">Billing Postal Code</label>
-                      <input
+                      <FieldError message={errors.billingCity} />
+                    </Field>
+
+                    <Field className="mb-4">
+                      <FieldLabel htmlFor="billing-postal">Billing Postal Code</FieldLabel>
+                      <Input
+                        id="billing-postal"
                         type="text"
-                        className="form-input"
-                        {...register('billingPostalCode')}
+                        value={values.billingPostalCode}
+                        onChange={(e) => handleFieldChange('billingPostalCode', e.target.value)}
                       />
-                    </div>
+                    </Field>
                   </div>
                 </div>
               )}
             </section>
 
             {/* Step 4: Payment Selection */}
-            <section className="checkout-card" aria-labelledby="payment-heading">
-              <h2 id="payment-heading" className="checkout-card-title">
-                <span className="step-num">4</span>
+            <section
+              className="bg-card border border-border rounded-md p-6 shadow-sm max-md:p-5"
+              aria-labelledby="payment-heading"
+            >
+              <h2
+                id="payment-heading"
+                className="font-sans text-[1rem] font-semibold tracking-[0.02em] text-foreground mb-5 pb-3 border-b border-border-subtle flex items-center gap-3"
+              >
+                <span className="w-[26px] h-[26px] rounded-full bg-primary text-primary-foreground inline-flex items-center justify-center text-[0.75rem] font-bold shrink-0">
+                  4
+                </span>
                 <span>Payment Settlement</span>
               </h2>
 
-              {/* COD */}
-              <label className={`choice-card ${paymentMethod === 'cod' ? 'selected' : ''}`}>
-                <div className="flex items-center" style={{ gap: '14px' }}>
-                  <input
-                    type="radio"
-                    value="cod"
-                    {...register('paymentMethod')}
-                  />
-                  <div>
-                    <div className="flex items-center" style={{ gap: '8px', fontWeight: 600, fontSize: '0.875rem' }}>
-                      <Banknote size={16} color="var(--primary)" />
-                      {PAYMENT_METHODS.cod.name}
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
-                      {PAYMENT_METHODS.cod.description}
+              <RadioGroup
+                value={values.paymentMethod}
+                onValueChange={(val) => {
+                  if (val === 'cod' || val === 'fonepay' || val === 'card') {
+                    handleFieldChange('paymentMethod', val as PaymentMethodId);
+                  }
+                }}
+                className="gap-3"
+              >
+                {/* COD */}
+                <label
+                  className={cn(
+                    'flex items-center justify-between gap-4 p-4 border rounded-sm cursor-pointer transition-all duration-150 bg-white hover:border-border-strong',
+                    values.paymentMethod === 'cod'
+                      ? 'border-accent-hover bg-accent-subtle'
+                      : 'border-border'
+                  )}
+                >
+                  <div className="flex items-center gap-3.5">
+                    <RadioGroupItem value="cod" />
+                    <div>
+                      <div className="flex items-center gap-2 font-semibold text-[0.875rem]">
+                        <Banknote size={16} className="text-primary" />
+                        {PAYMENT_METHODS.cod.name}
+                      </div>
+                      <div className="text-[0.75rem] text-muted-foreground">
+                        {PAYMENT_METHODS.cod.description}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </label>
+                </label>
 
-              {/* Fonepay / QR */}
-              <label className={`choice-card ${paymentMethod === 'fonepay' ? 'selected' : ''}`}>
-                <div className="flex items-center" style={{ gap: '14px' }}>
-                  <input
-                    type="radio"
-                    value="fonepay"
-                    {...register('paymentMethod')}
-                  />
-                  <div>
-                    <div className="flex items-center" style={{ gap: '8px', fontWeight: 600, fontSize: '0.875rem' }}>
-                      <Building size={16} color="var(--primary)" />
-                      {PAYMENT_METHODS.fonepay.name}
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
-                      {PAYMENT_METHODS.fonepay.description}
+                {/* Fonepay / QR */}
+                <label
+                  className={cn(
+                    'flex items-center justify-between gap-4 p-4 border rounded-sm cursor-pointer transition-all duration-150 bg-white hover:border-border-strong',
+                    values.paymentMethod === 'fonepay'
+                      ? 'border-accent-hover bg-accent-subtle'
+                      : 'border-border'
+                  )}
+                >
+                  <div className="flex items-center gap-3.5">
+                    <RadioGroupItem value="fonepay" />
+                    <div>
+                      <div className="flex items-center gap-2 font-semibold text-[0.875rem]">
+                        <Building size={16} className="text-primary" />
+                        {PAYMENT_METHODS.fonepay.name}
+                      </div>
+                      <div className="text-[0.75rem] text-muted-foreground">
+                        {PAYMENT_METHODS.fonepay.description}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </label>
+                </label>
 
-              {/* Simulated Card Option */}
-              <label className={`choice-card ${paymentMethod === 'card' ? 'selected' : ''}`}>
-                <div className="flex items-center" style={{ gap: '14px' }}>
-                  <input
-                    type="radio"
-                    value="card"
-                    {...register('paymentMethod')}
-                  />
-                  <div>
-                    <div className="flex items-center" style={{ gap: '8px', fontWeight: 600, fontSize: '0.875rem' }}>
-                      <CreditCard size={16} color="var(--primary)" />
-                      {PAYMENT_METHODS.card.name}
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
-                      {PAYMENT_METHODS.card.description}
+                {/* Simulated Card Option */}
+                <label
+                  className={cn(
+                    'flex items-center justify-between gap-4 p-4 border rounded-sm cursor-pointer transition-all duration-150 bg-white hover:border-border-strong',
+                    values.paymentMethod === 'card'
+                      ? 'border-accent-hover bg-accent-subtle'
+                      : 'border-border'
+                  )}
+                >
+                  <div className="flex items-center gap-3.5">
+                    <RadioGroupItem value="card" />
+                    <div>
+                      <div className="flex items-center gap-2 font-semibold text-[0.875rem]">
+                        <CreditCard size={16} className="text-primary" />
+                        {PAYMENT_METHODS.card.name}
+                      </div>
+                      <div className="text-[0.75rem] text-muted-foreground">
+                        {PAYMENT_METHODS.card.description}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </label>
+                </label>
+              </RadioGroup>
 
               {/* Simulated Card Fields */}
-              {paymentMethod === 'card' && (
-                <div
-                  style={{
-                    marginTop: '16px',
-                    padding: '20px',
-                    background: 'var(--secondary)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-sm)',
-                  }}
-                >
-                  <div style={{ fontSize: '0.75rem', color: 'var(--primary)', marginBottom: '14px', fontWeight: 600 }}>
+              {values.paymentMethod === 'card' && (
+                <div className="mt-4 p-5 bg-secondary border border-border rounded-sm">
+                  <div className="text-[0.75rem] text-primary mb-3.5 font-semibold">
                     ✦ Sandbox Simulation: No actual card details are transmitted or stored.
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Name on Card *</label>
-                    <input
+
+                  <Field className="mb-4">
+                    <FieldLabel htmlFor="sim-card-name">Name on Card *</FieldLabel>
+                    <Input
+                      id="sim-card-name"
                       type="text"
-                      className={`form-input ${errors.simCardName ? 'error' : ''}`}
                       placeholder="e.g. Bijay Shrestha"
-                      {...register('simCardName')}
+                      value={values.simCardName}
+                      onChange={(e) => handleFieldChange('simCardName', e.target.value)}
+                      onBlur={() => handleFieldBlur('simCardName')}
+                      error={Boolean(errors.simCardName)}
                     />
-                    {errors.simCardName && <span className="field-error">{errors.simCardName.message}</span>}
-                  </div>
-                  <div className="form-row-2">
-                    <div className="form-group">
-                      <label className="form-label">Card Number (Demo) *</label>
-                      <input
+                    <FieldError message={errors.simCardName} />
+                  </Field>
+
+                  <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1 max-md:gap-0">
+                    <Field className="mb-4 max-md:mb-4">
+                      <FieldLabel htmlFor="sim-card-number">Card Number (Demo) *</FieldLabel>
+                      <Input
+                        id="sim-card-number"
                         type="text"
-                        className="form-input"
                         placeholder="4111 2222 3333 4444"
                         maxLength={19}
-                        {...register('simCardNumber')}
+                        value={values.simCardNumber}
+                        onChange={(e) => handleFieldChange('simCardNumber', e.target.value)}
                       />
-                    </div>
-                    <div className="form-group">
-                      <label className="form-label">Expiry / CVV (Demo)</label>
-                      <input
+                    </Field>
+                    <Field className="mb-0">
+                      <FieldLabel htmlFor="sim-card-expiry">Expiry / CVV (Demo)</FieldLabel>
+                      <Input
+                        id="sim-card-expiry"
                         type="text"
-                        className="form-input"
                         placeholder="MM/YY · 123"
-                        {...register('simCardExpiry')}
+                        value={values.simCardExpiry}
+                        onChange={(e) => handleFieldChange('simCardExpiry', e.target.value)}
                       />
-                    </div>
+                    </Field>
                   </div>
                 </div>
               )}
@@ -541,63 +787,27 @@ export default function Checkout() {
 
           {/* Right Column: Order Review & Placement */}
           <div>
-            <div
-              style={{
-                background: 'var(--card)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)',
-                padding: '24px',
-                position: 'sticky',
-                top: '90px',
-                boxShadow: 'var(--shadow-sm)',
-              }}
-            >
-              <h3
-                style={{
-                  fontSize: '1rem',
-                  letterSpacing: '0.04em',
-                  textTransform: 'uppercase',
-                  fontWeight: 700,
-                  marginBottom: '16px',
-                  paddingBottom: '12px',
-                  borderBottom: '1px solid var(--border-subtle)',
-                }}
-              >
+            <div className="bg-card border border-border rounded-md p-6 sticky top-[90px] shadow-sm">
+              <h3 className="font-sans text-[1rem] tracking-[0.04em] uppercase font-bold mb-4 pb-3 border-b border-border-subtle">
                 Order Summary ({items.length})
               </h3>
 
               {/* Items List */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                  maxHeight: '260px',
-                  overflowY: 'auto',
-                  marginBottom: '20px',
-                  paddingRight: '6px',
-                }}
-              >
+              <div className="flex flex-col gap-3 max-h-[260px] overflow-y-auto mb-5 pr-1.5">
                 {items.map((item) => (
                   <div
                     key={item.lineId}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                      fontSize: '0.84375rem',
-                    }}
+                    className="flex items-center justify-between gap-3 text-[0.84375rem]"
                   >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, color: 'var(--foreground)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-foreground truncate">
                         {item.product.name}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
+                      <div className="text-[0.75rem] text-muted-foreground">
                         Qty {item.quantity} {item.color ? `· ${item.color}` : ''}
                       </div>
                     </div>
-                    <div className="tabular-nums" style={{ color: 'var(--foreground)', fontWeight: 600, flexShrink: 0 }}>
+                    <div className="tabular-nums text-foreground font-semibold shrink-0">
                       {formatPrice(item.price * item.quantity)}
                     </div>
                   </div>
@@ -605,28 +815,43 @@ export default function Checkout() {
               </div>
 
               {/* Pricing Breakdowns */}
-              <div className="summary-row">
+              <div className="flex items-center justify-between mb-2 text-[0.875rem] text-muted-foreground">
                 <span>Items Subtotal</span>
-                <span className="tabular-nums">{formatPrice(orderTotals.subtotal)}</span>
+                <span className="tabular-nums text-foreground font-semibold">
+                  {formatPrice(orderTotals.subtotal)}
+                </span>
               </div>
 
-              <div className="summary-row">
+              <div className="flex items-center justify-between mb-2 text-[0.875rem] text-muted-foreground">
                 <span>Worldwide Courier</span>
-                <span className="tabular-nums" style={{ color: orderTotals.shipping === 0 ? 'var(--success)' : 'var(--foreground)', fontWeight: orderTotals.shipping === 0 ? 600 : 400 }}>
+                <span
+                  className={cn(
+                    'tabular-nums',
+                    orderTotals.shipping === 0
+                      ? 'text-success font-semibold'
+                      : 'text-foreground font-normal'
+                  )}
+                >
                   {orderTotals.shipping === 0
                     ? `Free (Over ${formatPrice(SHIPPING_METHODS.standard.freeThreshold, { forceDecimals: false })})`
                     : formatPrice(orderTotals.shipping)}
                 </span>
               </div>
 
-              <div className="summary-row">
+              <div className="flex items-center justify-between mb-2 text-[0.875rem] text-muted-foreground">
                 <span>Export Handling</span>
-                <span className="tabular-nums">{orderTotals.estimatedTax === 0 ? 'Included' : formatPrice(orderTotals.estimatedTax)}</span>
+                <span className="tabular-nums text-foreground">
+                  {orderTotals.estimatedTax === 0
+                    ? 'Included'
+                    : formatPrice(orderTotals.estimatedTax)}
+                </span>
               </div>
 
-              <div className="summary-row total">
+              <div className="flex items-center justify-between text-[1.0625rem] font-bold text-foreground pt-2.5 mt-2.5 border-t border-border mb-4">
                 <span>Total Due</span>
-                <span className="price-current">{formatPrice(orderTotals.total)}</span>
+                <span className="font-sans font-bold text-foreground tabular-nums text-[1.1875rem]">
+                  {formatPrice(orderTotals.total)}
+                </span>
               </div>
 
               <Button
@@ -636,14 +861,11 @@ export default function Checkout() {
                 fullWidth
                 loading={isSubmitting}
               >
-                Confirm & Place Demo Order
+                Confirm &amp; Place Demo Order
               </Button>
 
-              <div
-                className="flex items-center justify-center"
-                style={{ gap: '6px', marginTop: '14px', fontSize: '0.75rem', color: 'var(--muted-foreground)' }}
-              >
-                <ShieldCheck size={14} color="var(--primary)" />
+              <div className="flex items-center justify-center gap-1.5 mt-3.5 text-[0.75rem] text-muted-foreground">
+                <ShieldCheck size={14} className="text-primary" />
                 <span>Simulated Order · No charges will occur</span>
               </div>
             </div>
@@ -651,122 +873,93 @@ export default function Checkout() {
         </div>
       </form>
 
-      {/* Demo Order Confirmation Modal */}
-      {orderConfirmation && (
-        <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
-          <div className="modal-content">
-            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-              <div
-                style={{
-                  width: '56px',
-                  height: '56px',
-                  borderRadius: '50%',
-                  background: 'var(--info-subtle)',
-                  border: '1px solid var(--info)',
-                  color: 'var(--info)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: '12px',
-                }}
-              >
-                <CheckCircle2 size={32} />
-              </div>
-              <h2 id="confirm-modal-title" style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', marginBottom: '4px', color: 'var(--foreground)' }}>
-                Order Placed Successfully
-              </h2>
-              <p style={{ color: 'var(--muted-foreground)', fontSize: '0.84375rem' }}>
-                Thank you for ordering from Krisal Handicraft. We have registered your simulated demo order.
-              </p>
-            </div>
+      {/* Demo Order Confirmation Dialog */}
+      <Dialog
+        open={Boolean(orderConfirmation)}
+        onOpenChange={(open) => {
+          if (!open) handleCloseConfirmation();
+        }}
+      >
+        <DialogContent>
+          {orderConfirmation && (
+            <>
+              <DialogHeader>
+                <div className="w-14 h-14 rounded-full bg-info-subtle border border-info text-info inline-flex items-center justify-center mb-3 mx-auto">
+                  <CheckCircle2 size={32} />
+                </div>
+                <DialogTitle>Order Placed Successfully</DialogTitle>
+                <DialogDescription>
+                  Thank you for ordering from Krisal Handicraft. We have registered your simulated
+                  demo order.
+                </DialogDescription>
+              </DialogHeader>
 
-            {/* Reference Box */}
-            <div
-              style={{
-                background: 'var(--secondary)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-sm)',
-                padding: '14px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: '18px',
-              }}
-            >
-              <div>
-                <span style={{ fontSize: '0.6875rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--muted-foreground)' }}>
-                  Demo Reference ID
-                </span>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.0625rem', color: 'var(--foreground)', fontWeight: 700 }}>
-                  {orderConfirmation.orderReference}
+              {/* Reference Box */}
+              <div className="bg-secondary border border-border rounded-sm px-[18px] py-3.5 flex items-center justify-between mb-[18px]">
+                <div>
+                  <span className="text-[0.6875rem] tracking-[0.08em] uppercase text-muted-foreground">
+                    Demo Reference ID
+                  </span>
+                  <div className="font-mono text-[1.0625rem] text-foreground font-bold">
+                    {orderConfirmation.orderReference}
+                  </div>
+                </div>
+
+                <IconButton onClick={copyOrderRef} ariaLabel="Copy Reference">
+                  <Copy size={16} />
+                </IconButton>
+              </div>
+
+              {/* Order Details Receipt */}
+              <div className="text-[0.84375rem] mb-[18px] border-t border-border-subtle pt-3.5">
+                <div className="flex items-center justify-between mb-2 text-muted-foreground">
+                  <span>Status</span>
+                  <span className="text-success font-semibold">{orderConfirmation.status}</span>
+                </div>
+                <div className="flex items-center justify-between mb-2 text-muted-foreground">
+                  <span>Payment Method</span>
+                  <span className="text-foreground">
+                    {PAYMENT_METHODS[orderConfirmation.paymentMethod]?.name ||
+                      orderConfirmation.paymentMethod}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between mb-2 text-muted-foreground">
+                  <span>Recipient</span>
+                  <span className="text-foreground">
+                    {orderConfirmation.shippingAddress?.fullName}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between mb-2 text-muted-foreground">
+                  <span>Destination</span>
+                  <span className="text-foreground">
+                    {orderConfirmation.shippingAddress?.city},{' '}
+                    {orderConfirmation.shippingAddress?.country}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[1.0625rem] font-bold text-foreground pt-2.5 mt-2.5 border-t border-border">
+                  <span>Total Amount</span>
+                  <span className="font-sans font-bold text-foreground tabular-nums">
+                    {formatPrice(orderConfirmation.totals?.total)}
+                  </span>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={copyOrderRef}
-                className="icon-btn"
-                title="Copy Reference"
+              <div className="bg-secondary border border-border rounded-sm px-3.5 py-2.5 text-[0.75rem] text-muted-foreground mb-5 leading-relaxed">
+                <strong>Storefront Notice:</strong> {orderConfirmation.message}
+              </div>
+
+              <Button
+                variant="primary"
+                fullWidth
+                size="lg"
+                onClick={handleCloseConfirmation}
               >
-                <Copy size={16} />
-              </button>
-            </div>
-
-            {/* Order Details Receipt */}
-            <div style={{ fontSize: '0.84375rem', marginBottom: '18px', borderTop: '1px solid var(--border-subtle)', paddingTop: '14px' }}>
-              <div className="summary-row">
-                <span>Status</span>
-                <span style={{ color: 'var(--success)', fontWeight: 600 }}>{orderConfirmation.status}</span>
-              </div>
-              <div className="summary-row">
-                <span>Payment Method</span>
-                <span style={{ color: 'var(--foreground)' }}>
-                  {PAYMENT_METHODS[orderConfirmation.paymentMethod]?.name || orderConfirmation.paymentMethod}
-                </span>
-              </div>
-              <div className="summary-row">
-                <span>Recipient</span>
-                <span style={{ color: 'var(--foreground)' }}>{orderConfirmation.shippingAddress?.fullName}</span>
-              </div>
-              <div className="summary-row">
-                <span>Destination</span>
-                <span style={{ color: 'var(--foreground)' }}>{orderConfirmation.shippingAddress?.city}, {orderConfirmation.shippingAddress?.country}</span>
-              </div>
-              <div className="summary-row total" style={{ marginBottom: 0 }}>
-                <span>Total Amount</span>
-                <span className="price-current">{formatPrice(orderConfirmation.totals?.total)}</span>
-              </div>
-            </div>
-
-            <div
-              style={{
-                background: 'var(--secondary)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-sm)',
-                padding: '10px 14px',
-                fontSize: '0.75rem',
-                color: 'var(--muted-foreground)',
-                marginBottom: '20px',
-                lineHeight: 1.5,
-              }}
-            >
-              <strong>Storefront Notice:</strong> {orderConfirmation.message}
-            </div>
-
-            <Button
-              variant="primary"
-              fullWidth
-              size="lg"
-              onClick={() => {
-                setOrderConfirmation(null);
-                navigate('/shop');
-              }}
-            >
-              Return to Catalog <ArrowRight size={15} />
-            </Button>
-          </div>
-        </div>
-      )}
+                Return to Catalog <ArrowRight size={15} />
+              </Button>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
