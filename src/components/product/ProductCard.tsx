@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/useToast';
 import Price from '@/components/common/Price';
 import Rating from '@/components/common/Rating';
 import Button from '@/components/common/Button';
+import WishlistButton from '@/components/common/WishlistButton';
 import type { Product } from '@/types/store';
 
 export interface ProductCardProps {
@@ -28,7 +29,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
     const defaultColor = product.colors?.[0]?.name || '';
     const defaultSize = product.sizes?.[0] || '';
-    addItem(product.id, { color: defaultColor, size: defaultSize }, 1);
+    addItem(product.id, { color: defaultColor, size: defaultSize }, 1, product.stockCount);
     showToast(`Added ${product.name} to your cart.`);
     openCart();
   };
@@ -71,6 +72,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             </span>
           </div>
         </Link>
+        <WishlistButton product={product} className="absolute top-2.5 right-2.5" />
       </div>
 
       {/* Card Content */}

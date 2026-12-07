@@ -1,6 +1,6 @@
 /**
  * Order Service: server-side cart pricing and order placement.
- * All money math (shipping thresholds, coupons, NPR overrides) happens in the API,
+ * All money math (coupons, NPR overrides) happens in the API,
  * so Cart and Checkout always agree with what the order will actually charge.
  */
 
@@ -34,5 +34,10 @@ export const orderService = {
       json: request,
       headers: { 'Idempotency-Key': idempotencyKey },
     });
+  },
+
+  /** Guest order lookup. Unknown reference or wrong email both throw ApiError 404. */
+  lookupOrder(reference: string, email: string): Promise<SubmitOrderResponse> {
+    return apiFetch(`/orders/${encodeURIComponent(reference)}`, { query: { email } });
   },
 };

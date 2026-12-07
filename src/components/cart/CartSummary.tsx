@@ -4,7 +4,6 @@ import { useNavigate } from '@tanstack/react-router';
 import { ShieldCheck, Tag, X } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useCurrency } from '@/hooks/useCurrency';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import Button from '@/components/common/Button';
 import { AmountSkeleton } from '@/components/common/LoadingState';
 import { Input } from '@/components/ui/input';
@@ -24,16 +23,16 @@ export default function CartSummary({
 }: CartSummaryProps) {
   const navigate = useNavigate();
   const { formatPrice } = useCurrency();
-  const freeShippingThreshold = useFreeShippingThreshold();
   const { totals, totalsNpr, couponCode, coupon, couponError, issues, applyCoupon, removeCoupon } =
     useCart();
-  const [promoCode, setPromoCode] = useState('');
+  // Keep the typed code (even when invalid) so the shopper can correct it.
+  const flaggedLines = new Set(issues.map((issue) => issue.lineId)).size;
+  const [promoCode, setPromoCode] = useState(couponCode);
 
   const handleApplyPromo = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!promoCode.trim()) return;
     applyCoupon(promoCode);
-    setPromoCode('');
   };
 
   const handleCheckout = () => {
@@ -59,22 +58,6 @@ export default function CartSummary({
         <span>Items Subtotal</span>
         <span className="tabular-nums text-foreground font-semibold">
           {totals ? formatPrice(totals.subtotal, { npr: totalsNpr?.subtotal }) : <AmountSkeleton />}
-        </span>
-      </div>
-
-      <div className="flex items-center justify-between mb-2 text-[0.875rem] text-muted-foreground">
-        <span>Worldwide Courier</span>
-        <span
-          className={cn(
-            'tabular-nums',
-            totals?.shipping === 0 ? 'text-success font-semibold' : 'text-foreground font-normal'
-          )}
-        >
-          {!totals
-            ? <AmountSkeleton />
-            : totals.shipping === 0
-              ? `Free${freeShippingThreshold ? ` (Over ${freeShippingThreshold})` : ''}`
-              : formatPrice(totals.shipping, { npr: totalsNpr?.shipping })}
         </span>
       </div>
 
@@ -107,6 +90,13 @@ export default function CartSummary({
           )}
         </span>
       </div>
+      {/* The API still prices flagged lines; say so rather than re-total client-side. */}
+      {totals && issues.length > 0 && (
+        <p className="text-[0.75rem] text-error -mt-2 mb-4">
+          Includes {flaggedLines === 1 ? 'an item' : 'items'} that can't be ordered as-is. Update or
+          remove {flaggedLines === 1 ? 'it' : 'them'} to see your final total.
+        </p>
+      )}
 
       {/* Promo Code Input */}
       {couponCode && (coupon || couponError) && (
@@ -118,7 +108,10 @@ export default function CartSummary({
           )}
           <button
             type="button"
-            onClick={removeCoupon}
+            onClick={() => {
+              removeCoupon();
+              setPromoCode('');
+            }}
             className="text-muted-subtle hover:text-foreground"
             aria-label={`Remove coupon ${couponCode}`}
           >

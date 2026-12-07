@@ -24,6 +24,7 @@ export default function CartItem({
   if (!item || !item.product) return null;
 
   const { product, color, size, quantity, lineId, price, priceNpr } = item;
+  const atStockLimit = product.stockCount !== undefined && quantity >= product.stockCount;
 
   return (
     <div className="grid grid-cols-[74px_1fr_auto] gap-4 pb-4 border-b border-border-subtle items-center">
@@ -68,6 +69,10 @@ export default function CartItem({
           )}
         </div>
 
+        {atStockLimit && !issue && (
+          <p className="text-[0.75rem] text-muted-subtle mt-0.5">Only {product.stockCount} in stock.</p>
+        )}
+
         {issue && (
           <p className="text-[0.75rem] text-error font-medium mt-0.5" role="alert">
             {issue.message}
@@ -90,8 +95,9 @@ export default function CartItem({
             </span>
             <button
               type="button"
-              className="w-7 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+              className="w-7 h-full flex items-center justify-center text-muted-foreground hover:not-disabled:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               onClick={() => onUpdateQuantity(lineId, quantity + 1)}
+              disabled={atStockLimit}
               aria-label="Increase quantity"
             >
               <Plus size={13} />

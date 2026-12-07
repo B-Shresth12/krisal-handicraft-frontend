@@ -1,7 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ShoppingBag, ArrowLeft, Trash2 } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import Breadcrumbs from '@/components/common/Breadcrumbs';
 import CartItem from '@/components/cart/CartItem';
 import CartSummary from '@/components/cart/CartSummary';
@@ -10,7 +9,6 @@ import { CartLinesSkeleton } from '@/components/common/LoadingState';
 
 export default function Cart() {
   const navigate = useNavigate();
-  const freeShippingThreshold = useFreeShippingThreshold();
   const { cartLines, items, issues, cartCount, pricingError, updateQuantity, removeItem, clearCart } =
     useCart();
 
@@ -82,8 +80,7 @@ export default function Cart() {
             </Link>
 
             <span className="text-[0.75rem] text-muted-subtle">
-              Handcrafted in Kathmandu · Free worldwide delivery over{' '}
-              {freeShippingThreshold}
+              Handcrafted in Kathmandu · Free delivery on every order
             </span>
           </div>
         </div>

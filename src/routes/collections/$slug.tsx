@@ -64,6 +64,9 @@ export const Route = createFileRoute('/collections/$slug')({
         })
       ),
     ]),
+  head: ({ loaderData }) => ({
+    meta: [{ title: `${loaderData?.[0].collection?.name ?? 'Collection'} | Krisal Handicraft` }],
+  }),
   pendingComponent: () => <ListingPageSkeleton />,
   component: Collection,
 });

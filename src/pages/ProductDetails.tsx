@@ -5,7 +5,8 @@ import { ShoppingBag, Zap, Truck, ShieldCheck, Minus, Plus } from 'lucide-react'
 import { useProductQuery, useRelatedProductsQuery } from '@/queries/useProductQueries';
 import { ProductDetailsSkeleton } from '@/components/common/LoadingState';
 import { useCart } from '@/hooks/useCart';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
+import WishlistButton from '@/components/common/WishlistButton';
+import { generateCartLineId } from '@/stores/cartStore';
 import { useToast } from '@/hooks/useToast';
 import Breadcrumbs from '@/components/common/Breadcrumbs';
 import ProductGallery from '@/components/product/ProductGallery';
@@ -29,8 +30,7 @@ const productRouteApi = getRouteApi('/products/$id');
 export default function ProductDetails() {
   const { id } = productRouteApi.useParams();
   const navigate = useNavigate();
-  const { addItem, openCart } = useCart();
-  const freeShippingThreshold = useFreeShippingThreshold();
+  const { addItem, openCart, cartLines } = useCart();
   const { showToast } = useToast();
 
   const { data, isLoading: loading } = useProductQuery(id);
@@ -67,7 +67,14 @@ export default function ProductDetails() {
     );
   }
 
+  const lineId = generateCartLineId(product.id, selectedColor?.name || '', selectedSize || '');
+  const inBag = cartLines.find((line) => line.lineId === lineId)?.quantity ?? 0;
+  // Stock left to add for this variant; undefined when the API doesn't send a count.
+  const addable = product.stockCount === undefined ? undefined : Math.max(0, product.stockCount - inBag);
   const isOutOfStock = product.stockStatus === 'out_of_stock';
+  // Nothing more can be added: sold out, or every unit is already in the bag.
+  const cannotAdd = isOutOfStock || addable === 0;
+  const atMax = addable !== undefined && quantity >= addable;
   const stockVariant = isOutOfStock
     ? 'stockOut'
     : product.stockStatus === 'low_stock'
@@ -75,14 +82,15 @@ export default function ProductDetails() {
       : 'stockIn';
 
   const handleAddToCart = () => {
-    if (isOutOfStock) return;
+    if (cannotAdd) return;
     addItem(
       product.id,
       {
         color: selectedColor?.name || '',
         size: selectedSize || '',
       },
-      quantity
+      quantity,
+      product.stockCount
     );
     showToast(`Added ${quantity} × ${product.name} to cart.`);
     openCart();
@@ -90,13 +98,15 @@ export default function ProductDetails() {
 
   const handleBuyNow = () => {
     if (isOutOfStock) return;
-    addItem(
+    // When every unit is already in the bag, go straight to checkout.
+    if (!cannotAdd) addItem(
       product.id,
       {
         color: selectedColor?.name || '',
         size: selectedSize || '',
       },
-      quantity
+      quantity,
+      product.stockCount
     );
     void navigate({ to: '/checkout' });
   };
@@ -176,7 +186,7 @@ export default function ProductDetails() {
                 type="button"
                 className="w-[38px] h-full flex items-center justify-center text-muted-foreground hover:not-disabled:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                disabled={quantity <= 1 || isOutOfStock}
+                disabled={quantity <= 1 || cannotAdd}
                 aria-label="Decrease quantity"
               >
                 <Minus size={14} />
@@ -188,12 +198,19 @@ export default function ProductDetails() {
                 type="button"
                 className="w-[38px] h-full flex items-center justify-center text-muted-foreground hover:not-disabled:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 onClick={() => setQuantity((prev) => prev + 1)}
-                disabled={isOutOfStock}
+                disabled={cannotAdd || atMax}
                 aria-label="Increase quantity"
               >
                 <Plus size={14} />
               </button>
             </div>
+            {addable !== undefined && (atMax || addable === 0) && (
+              <p className="text-[0.75rem] text-muted-foreground mt-1.5" aria-live="polite">
+                {addable === 0
+                  ? `All ${product.stockCount} in stock are already in your bag.`
+                  : `Only ${product.stockCount} in stock${inBag ? ` (${inBag} already in your bag)` : ''}.`}
+              </p>
+            )}
           </div>
 
           {/* Actions: Add to Cart & Buy Now */}
@@ -203,7 +220,7 @@ export default function ProductDetails() {
               size="lg"
               fullWidth
               onClick={handleAddToCart}
-              disabled={isOutOfStock}
+              disabled={cannotAdd}
             >
               <ShoppingBag size={16} />
               {isOutOfStock ? 'Sold Out' : 'Add to Cart'}
@@ -218,6 +235,12 @@ export default function ProductDetails() {
             >
               <Zap size={15} className="text-accent-text" /> Buy Now
             </Button>
+
+            <WishlistButton
+              product={product}
+              size={18}
+              className="shrink-0 w-12 h-auto self-stretch max-actions:w-full max-actions:h-11"
+            />
           </div>
 
           {/* Value Props Strip */}
@@ -225,8 +248,7 @@ export default function ProductDetails() {
             <div className="flex items-center gap-2.5">
               <Truck size={18} className="text-accent-text shrink-0" />
               <div className="text-[0.75rem] text-muted-foreground">
-                Free worldwide delivery on orders over{' '}
-                {freeShippingThreshold}
+                Free delivery on every order
               </div>
             </div>
             <div className="flex items-center gap-2.5">
@@ -263,17 +285,13 @@ export default function ProductDetails() {
 
             <AccordionItem value="shipping">
               <AccordionTrigger>
-                Protective Packing, Worldwide Delivery &amp; Returns
+                Protective Packing &amp; Delivery
               </AccordionTrigger>
               <AccordionContent>
                 <p className="mb-2">
-                  Each singing bowl, chakra set, or gong is wrapped in multi-layer protective cushioning and shipped directly from our Kathmandu workshop with full tracking.
+                  Each singing bowl, chakra set, or gong is wrapped in multi-layer protective cushioning and sent directly from our Kathmandu workshop.
                 </p>
-                <p>
-                  Free standard worldwide delivery applies to orders over{' '}
-                  {freeShippingThreshold}.
-                  Express air courier typically arrives in 3–5 business days.
-                </p>
+                <p>Delivery is free on every order.</p>
               </AccordionContent>
             </AccordionItem>
           </Accordion>

@@ -7,8 +7,10 @@ export interface RatingProps {
 }
 
 export default function Rating({ score = 5, reviewCount = null, size = 14 }: RatingProps) {
-  const fullStars = Math.floor(score);
-  const hasHalfStar = score % 1 >= 0.5;
+  // Nearest half star: 4.8 → 5, 4.3 → 4.5.
+  const rounded = Math.round(score * 2) / 2;
+  const fullStars = Math.floor(rounded);
+  const hasHalfStar = rounded % 1 !== 0;
 
   return (
     <div className="flex items-center gap-1.5">
@@ -17,12 +19,24 @@ export default function Rating({ score = 5, reviewCount = null, size = 14 }: Rat
           const isFilled = index <= fullStars;
           const isHalf = index === fullStars + 1 && hasHalfStar;
 
+          if (isHalf) {
+            // Filled star clipped to its left half over an empty one.
+            return (
+              <span key={index} className="relative inline-flex">
+                <Star size={size} strokeWidth={1.5} fill="none" className="text-accent" />
+                <span className="absolute inset-0 w-1/2 overflow-hidden">
+                  <Star size={size} strokeWidth={1.5} fill="var(--accent)" className="text-accent" />
+                </span>
+              </span>
+            );
+          }
+
           return (
             <Star
               key={index}
               size={size}
               strokeWidth={1.5}
-              fill={isFilled ? 'var(--accent)' : isHalf ? 'url(#half-gold)' : 'none'}
+              fill={isFilled ? 'var(--accent)' : 'none'}
               className="text-accent"
             />
           );

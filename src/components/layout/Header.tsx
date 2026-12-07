@@ -1,14 +1,21 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Search, ShoppingBag, Menu, Globe } from 'lucide-react';
+import { Menu } from '@base-ui/react/menu';
+import { Search, ShoppingBag, Menu as MenuIcon, Globe, ChevronDown, Heart } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useCurrency } from '@/hooks/useCurrency';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
+import { useWishlist } from '@/hooks/useWishlist';
+import { Badge } from '@/components/ui/badge';
 import { useUiStore } from '@/stores/uiStore';
 import IconButton from '@/components/common/IconButton';
 import BrandLogo from '@/components/common/BrandLogo';
 import MobileMenu from '@/components/layout/MobileMenu';
+import { useCategoriesQuery } from '@/queries/useCategoryQueries';
+import { cn } from '@/lib/utils';
+
+// Categories shown inline on desktop; the rest go in the "More" menu.
+const INLINE_CATEGORY_COUNT = 3;
 
 const NAV_LINK_BASE =
   'relative py-1.5 text-[0.875rem] font-medium text-muted-foreground whitespace-nowrap transition-colors duration-150 hover:text-foreground after:content-[""] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-[2px] after:bg-accent-hover after:transition-all after:duration-250 hover:after:w-full';
@@ -19,9 +26,13 @@ export default function Header() {
   const navigate = useNavigate();
   const { cartCount, openCart } = useCart();
   const { currency, countryCode, toggleCurrency } = useCurrency();
-  const freeShippingThreshold = useFreeShippingThreshold();
+  const { wishlistCount } = useWishlist();
   const mobileMenuOpen = useUiStore((s) => s.mobileMenuOpen);
   const setMobileMenuOpen = useUiStore((s) => s.setMobileMenuOpen);
+
+  const categories = (useCategoriesQuery().data?.categories ?? []).filter((c) => c.id !== 'all');
+  const inlineCategories = categories.slice(0, INLINE_CATEGORY_COUNT);
+  const moreCategories = categories.slice(INLINE_CATEGORY_COUNT);
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -39,8 +50,7 @@ export default function Header() {
       <header className="sticky top-0 z-[100] bg-white/96 backdrop-blur-[12px] border-b border-border transition-colors duration-250">
         {/* Compact Announcement Bar */}
         <div className="bg-secondary border-b border-border-subtle py-2 px-4 text-center text-[0.78125rem] tracking-[0.04em] text-foreground font-medium">
-          Krisal Handicraft · 30% Off Handcrafted Singing Bowls &amp; Gongs · Free Worldwide Delivery Over{' '}
-          {freeShippingThreshold}
+          Krisal Handicraft · 30% Off Handcrafted Singing Bowls &amp; Gongs · Free Delivery on Every Order
         </div>
 
         <div className="container">
@@ -48,11 +58,11 @@ export default function Header() {
             {/* Zone 1: Mobile Hamburger & Brand Logo */}
             <div className="flex items-center gap-3">
               <IconButton
-                className="inline-flex nav:hidden"
+                className="inline-flex xl:hidden"
                 onClick={() => setMobileMenuOpen(true)}
                 ariaLabel="Open main navigation menu"
               >
-                <Menu size={22} />
+                <MenuIcon size={22} />
               </IconButton>
 
               <Link
@@ -64,8 +74,8 @@ export default function Header() {
               </Link>
             </div>
 
-            {/* Zone 2: Navigation Links */}
-            <nav className="hidden nav:flex items-center gap-6" aria-label="Main Navigation">
+            {/* Zone 2: Navigation Links (xl+; below that the menu drawer holds them so the header never overflows) */}
+            <nav className="hidden xl:flex items-center gap-6" aria-label="Main Navigation">
               <Link
                 to="/"
                 className={NAV_LINK_BASE}
@@ -82,51 +92,41 @@ export default function Header() {
               >
                 All Offerings
               </Link>
-              <Link
-                to="/shop"
-                search={{ category: 'chakra-set' }}
-                className={NAV_LINK_BASE}
-                activeProps={{ className: NAV_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-              >
-                Chakra Sets
-              </Link>
-              <Link
-                to="/shop"
-                search={{ category: 'full-moon-bowl' }}
-                className={NAV_LINK_BASE}
-                activeProps={{ className: NAV_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-              >
-                Full Moon Bowls
-              </Link>
-              <Link
-                to="/shop"
-                search={{ category: 'gong' }}
-                className={NAV_LINK_BASE}
-                activeProps={{ className: NAV_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-              >
-                Gongs
-              </Link>
-              <Link
-                to="/shop"
-                search={{ category: 'special-hand-carving' }}
-                className={NAV_LINK_BASE}
-                activeProps={{ className: NAV_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-              >
-                Hand-Carved
-              </Link>
-              <Link
-                to="/shop"
-                search={{ category: 'tingsha' }}
-                className={NAV_LINK_BASE}
-                activeProps={{ className: NAV_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-              >
-                Tingsha &amp; Wheels
-              </Link>
+              {inlineCategories.map((c) => (
+                <Link
+                  key={c.id}
+                  to="/shop"
+                  search={{ category: c.slug }}
+                  className={NAV_LINK_BASE}
+                  activeProps={{ className: NAV_LINK_ACTIVE }}
+                  activeOptions={{ includeSearch: true }}
+                >
+                  {c.name}
+                </Link>
+              ))}
+              {moreCategories.length > 0 && (
+                <Menu.Root>
+                  <Menu.Trigger className={cn(NAV_LINK_BASE, 'inline-flex items-center gap-1 cursor-pointer')}>
+                    More <ChevronDown size={14} aria-hidden="true" />
+                  </Menu.Trigger>
+                  <Menu.Portal>
+                    <Menu.Positioner sideOffset={8} align="start" className="z-[110]">
+                      <Menu.Popup className="min-w-[220px] rounded-sm border border-border bg-background py-1.5 shadow-lg outline-none">
+                        {moreCategories.map((c) => (
+                          <Menu.LinkItem
+                            key={c.id}
+                            closeOnClick
+                            render={<Link to="/shop" search={{ category: c.slug }} />}
+                            className="block px-3.5 py-2 text-[0.84375rem] text-muted-foreground outline-none data-[highlighted]:bg-secondary data-[highlighted]:text-foreground"
+                          >
+                            {c.name}
+                          </Menu.LinkItem>
+                        ))}
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Portal>
+                </Menu.Root>
+              )}
             </nav>
 
             {/* Zone 3: Search & Shopping Bag */}
@@ -164,10 +164,24 @@ export default function Header() {
                 <span>{currency}</span>
               </button>
 
+              <Link
+                to="/wishlist"
+                title="Wishlist"
+                aria-label={`Wishlist, ${wishlistCount} ${wishlistCount === 1 ? 'item' : 'items'}`}
+                className="relative hidden xs:inline-flex items-center justify-center w-10 h-10 rounded-sm text-foreground transition-all duration-150 hover:bg-background-subtle focus-visible:outline-2 focus-visible:outline-border-focus focus-visible:outline-offset-2"
+              >
+                <Heart size={20} />
+                {wishlistCount > 0 && (
+                  <Badge variant="count" className="absolute top-1 right-1">
+                    {wishlistCount > 99 ? '99+' : wishlistCount}
+                  </Badge>
+                )}
+              </Link>
+
               {/* Shopping Bag Button */}
               <IconButton
                 title="Shopping Bag"
-                ariaLabel={`Shopping Bag with ${cartCount} items`}
+                ariaLabel={`Shopping bag, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
                 badge={cartCount}
                 onClick={openCart}
               >

@@ -102,27 +102,6 @@ export function AmountSkeleton({ className }: { className?: string }) {
   );
 }
 
-/** Stack of selectable option rows (delivery methods). */
-export function OptionRowsSkeleton({ count = 2, label }: { count?: number; label: string }) {
-  return (
-    <LoadingRegion label={label} className="flex flex-col gap-2">
-      {Array.from({ length: count }, (_, i) => (
-        <div
-          key={i}
-          className="flex items-center gap-4 rounded-md border-[1.5px] border-border bg-white p-4"
-        >
-          <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-1/2" />
-            <Skeleton className="h-3 w-1/3" />
-          </div>
-          <Skeleton className="h-4 w-14" />
-        </div>
-      ))}
-    </LoadingRegion>
-  );
-}
-
 /** Product page: breadcrumb, gallery with thumbnails, then title, rating, price, options, buttons. */
 export function ProductDetailsSkeleton() {
   return (

@@ -1,4 +1,4 @@
-import type { PaymentMethodId, ShippingMethodId } from '@/types/store';
+import type { PaymentMethodId } from '@/types/store';
 
 export interface CheckoutFormValues {
   fullName: string;
@@ -17,7 +17,6 @@ export interface CheckoutFormValues {
   billingProvince: string;
   billingPostalCode: string;
   billingCountry: string;
-  deliveryMethod: ShippingMethodId;
   paymentMethod: PaymentMethodId;
 }
 
@@ -82,12 +81,6 @@ export function validateCheckoutField(
       if (values.orderNotes.length > 400) return 'Notes cannot exceed 400 characters.';
       return undefined;
     }
-    case 'deliveryMethod': {
-      if (!values.deliveryMethod) {
-        return 'Please select a delivery method.';
-      }
-      return undefined;
-    }
     case 'paymentMethod': {
       if (
         values.paymentMethod !== 'cod' &&
@@ -131,7 +124,6 @@ const VALIDATION_FIELD_ORDER: CheckoutFieldName[] = [
   'province',
   'postalCode',
   'orderNotes',
-  'deliveryMethod',
   'billingFullName',
   'billingAddress',
   'billingCity',

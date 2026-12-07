@@ -12,7 +12,6 @@ import Button from '@/components/common/Button';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useCurrency } from '@/hooks/useCurrency';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { useUiStore } from '@/stores/uiStore';
 import type { ProductFiltersState, ProductSortOption } from '@/types/store';
 
@@ -38,7 +37,6 @@ export default function Shop() {
   const search = shopRouteApi.useSearch();
   const navigate = useNavigate({ from: '/shop' });
   const { formatPrice } = useCurrency();
-  const freeShippingThreshold = useFreeShippingThreshold();
   const listTopRef = useRef<HTMLDivElement>(null);
 
   const mobileFilterOpen = useUiStore((s) => s.mobileFilterOpen);
@@ -138,7 +136,7 @@ export default function Shop() {
 
   const pageDescription =
     categoryMeta && categoryMeta.slug !== 'all'
-      ? `Explore handcrafted instruments in ${categoryMeta.name} crafted in Kathmandu, Nepal with complimentary delivery over ${freeShippingThreshold}.`
+      ? `Explore handcrafted instruments in ${categoryMeta.name} crafted in Kathmandu, Nepal.`
       : 'Browse all our handcrafted singing bowls, Full Moon chakra sets, Himalayan gongs, tingsha cymbals, and Tibetan prayer wheels.';
 
   const activeChips: ActiveFilterChip[] = [];
@@ -270,8 +268,12 @@ export default function Shop() {
             <ProductGrid
               products={products}
               columns={3}
-              emptyTitle="No Pieces Found"
-              emptyDescription="No articles match your specific price or category configuration. Consider resetting your active criteria."
+              emptyTitle={activeSearch ? `No results for “${activeSearch}”` : 'No Pieces Found'}
+              emptyDescription={
+                activeSearch
+                  ? 'Check the spelling or try a broader term, like “bowl” or “gong”.'
+                  : 'No pieces match these filters. Try clearing some of them.'
+              }
               onResetFilters={handleResetFilters}
             />
           )}

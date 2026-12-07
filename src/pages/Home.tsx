@@ -13,16 +13,17 @@ import LoadingState from '@/components/common/LoadingState';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
 import { useToast } from '@/hooks/useToast';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { validateNewsletterEmail } from '@/lib/validation';
+
+/** Shared with the route loader so both hit the same cache entry. */
+export const NEWEST_FILTERS = { sort: 'newest', limit: 4 } as const;
 
 export default function Home() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const freeShippingThreshold = useFreeShippingThreshold();
 
   const { data: bestRes, isLoading: bestLoading } = useBestsellersQuery(4);
-  const { data: newestRes, isLoading: newestLoading } = useProductsQuery({ sort: 'newest' });
+  const { data: newestRes, isLoading: newestLoading } = useProductsQuery(NEWEST_FILTERS);
 
   const { store } = useBootstrap();
   const collections = useCollectionsQuery(true).data?.collections ?? [];
@@ -30,7 +31,7 @@ export default function Home() {
   const newsletter = useNewsletterSubscription('home');
 
   const bestsellers = bestRes?.products ?? [];
-  const featuredProducts = (newestRes?.products ?? []).slice(0, 4);
+  const featuredProducts = newestRes?.products ?? [];
   const loading = bestLoading || newestLoading;
 
   const [newsEmail, setNewsEmail] = useState('');
@@ -114,11 +115,10 @@ export default function Home() {
               <Truck size={24} className="text-accent-text shrink-0" />
               <div>
                 <h4 className="font-sans text-[0.84375rem] font-semibold text-foreground mb-0.5">
-                  Free Worldwide Delivery
+                  Free Delivery
                 </h4>
                 <p className="text-[0.75rem] text-muted-foreground">
-                  Complimentary insured courier shipping on orders over{' '}
-                  {freeShippingThreshold}.
+                  No delivery charge on any order.
                 </p>
               </div>
             </div>
@@ -242,7 +242,7 @@ export default function Home() {
               Each Singing Bowl Carries Its Own Story
             </h2>
             <p className="max-w-[640px] text-[#E5DFD5] text-[0.95rem] leading-[1.6] mb-6">
-              {store.promotion.announcementText} Enjoy 30% seasonal savings across our Kathmandu studio catalog with complimentary protective shipping.
+              {store.promotion.announcementText} Enjoy 30% seasonal savings across our Kathmandu studio catalog with free, protectively packed delivery.
             </p>
             <div className="flex items-center justify-center flex-wrap gap-3">
               <Button

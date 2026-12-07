@@ -25,7 +25,6 @@ export const queryKeys = {
   },
   store: {
     bootstrap: ['store', 'bootstrap'] as const,
-    shippingMethods: (country: string) => ['store', 'shippingMethods', country] as const,
     reviews: (featured: boolean, limit?: number) => ['store', 'reviews', featured, limit ?? null] as const,
   },
   cart: {

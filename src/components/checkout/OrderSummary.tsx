@@ -41,7 +41,7 @@ function SummaryRow({
   );
 }
 
-/** Items, then Subtotal / Shipping / Export handling / Discount, then Total. */
+/** Items, then Subtotal / Export handling / Discount, then Total. */
 export function OrderSummaryContent({
   items,
   lineCount,
@@ -112,17 +112,6 @@ export function OrderSummaryContent({
         <SummaryRow
           label="Subtotal"
           value={totals ? formatPrice(totals.subtotal, { npr: totalsNpr?.subtotal }) : pending}
-        />
-        {/* Shipping follows the selected delivery method through the cart quote. */}
-        <SummaryRow
-          label="Shipping"
-          value={
-            !totals
-              ? pending
-              : totals.shipping === 0
-                ? 'Free'
-                : formatPrice(totals.shipping, { npr: totalsNpr?.shipping })
-          }
         />
         {totals && totals.estimatedTax > 0 && (
           <SummaryRow

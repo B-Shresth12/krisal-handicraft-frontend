@@ -1,13 +1,14 @@
 import * as React from 'react';
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { CheckCircle2, Copy, ArrowRight, ShoppingBag } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useCurrency } from '@/hooks/useCurrency';
 import { useToast } from '@/hooks/useToast';
 import { orderService } from '@/services/orderService';
-import { useBootstrap, useShippingMethodsQuery } from '@/queries/useStoreQueries';
+import { useBootstrap } from '@/queries/useStoreQueries';
 import { ApiError, apiErrorMessage } from '@/lib/api';
+import { STORAGE_KEYS } from '@/utils/storage';
 import {
   validateCheckoutField,
   validateCheckoutForm,
@@ -27,7 +28,6 @@ import {
 } from '@/components/ui/dialog';
 import { CheckoutFooter, CheckoutHeader } from '@/components/checkout/CheckoutHeader';
 import ContactDeliveryForm from '@/components/checkout/ContactDeliveryForm';
-import DeliveryMethod from '@/components/checkout/DeliveryMethod';
 import PaymentMethod from '@/components/checkout/PaymentMethod';
 import BillingToggle from '@/components/checkout/BillingToggle';
 import OrderSummary, {
@@ -54,9 +54,27 @@ const INITIAL_CHECKOUT_VALUES: CheckoutFormValues = {
   billingProvince: 'Bagmati Province',
   billingPostalCode: '44600',
   billingCountry: 'Nepal',
-  deliveryMethod: 'standard',
   paymentMethod: 'cod',
 };
+
+/** Form draft kept for the browser tab, so "Edit bag" and back doesn't lose typed details. */
+function loadDraft(): CheckoutFormValues {
+  try {
+    const saved = sessionStorage.getItem(STORAGE_KEYS.CHECKOUT_DRAFT);
+    return saved ? { ...INITIAL_CHECKOUT_VALUES, ...JSON.parse(saved) } : INITIAL_CHECKOUT_VALUES;
+  } catch {
+    return INITIAL_CHECKOUT_VALUES;
+  }
+}
+
+function saveDraft(values: CheckoutFormValues | null) {
+  try {
+    if (values) sessionStorage.setItem(STORAGE_KEYS.CHECKOUT_DRAFT, JSON.stringify(values));
+    else sessionStorage.removeItem(STORAGE_KEYS.CHECKOUT_DRAFT);
+  } catch {
+    // Storage unavailable (private mode quota): the draft just isn't kept.
+  }
+}
 
 /** API 422 keys (dot paths) → checkout form fields. */
 function toFormField(apiKey: string): CheckoutFieldName | null {
@@ -68,7 +86,7 @@ function toFormField(apiKey: string): CheckoutFieldName | null {
     const billingField = `billing${field[0].toUpperCase()}${field.slice(1)}`;
     if (billingField in INITIAL_CHECKOUT_VALUES) return billingField as CheckoutFieldName;
   }
-  if (apiKey === 'deliveryMethod' || apiKey === 'paymentMethod') return apiKey;
+  if (apiKey === 'paymentMethod') return apiKey;
   return null;
 }
 
@@ -175,30 +193,22 @@ export default function Checkout() {
   // One key per checkout attempt: a retried submit replays the original order instead of duplicating it.
   const idempotencyKey = useRef(crypto.randomUUID());
 
-  const [state, dispatch] = useReducer(checkoutReducer, {
-    values: INITIAL_CHECKOUT_VALUES,
+  const [state, dispatch] = useReducer(checkoutReducer, null, (): CheckoutFormState => ({
+    values: loadDraft(),
     errors: {},
     touched: {},
     isSubmitting: false,
-  });
+  }));
 
   const { values, errors, isSubmitting } = state;
-  const { cartLines, items, totals, totalsNpr, couponCode, coupon, issues, clearCart } = useCart({
-    deliveryMethod: values.deliveryMethod,
-    country: values.country,
-  });
+  const { cartLines, items, totals, totalsNpr, couponCode, coupon, issues, clearCart } = useCart();
 
-  const shippingQuery = useShippingMethodsQuery(values.country);
-  const shippingMethods = shippingQuery.data?.methods ?? [];
+  const canPlaceOrder = Boolean(totals) && issues.length === 0;
+  const orderPlaced = orderConfirmation !== null;
 
-  // Methods are configured per shipping zone; fall back to the first one offered for this country.
   useEffect(() => {
-    if (shippingMethods.length > 0 && !shippingMethods.some((m) => m.id === values.deliveryMethod)) {
-      dispatch({ type: 'SET_FIELD', field: 'deliveryMethod', value: shippingMethods[0].id });
-    }
-  }, [shippingMethods, values.deliveryMethod]);
-
-  const canPlaceOrder = Boolean(totals) && issues.length === 0 && shippingMethods.length > 0;
+    if (!orderPlaced) saveDraft(values);
+  }, [values, orderPlaced]);
 
   if (cartLines.length === 0 && !orderConfirmation) {
     return (
@@ -250,7 +260,6 @@ export default function Checkout() {
         quantity,
       })),
       couponCode: coupon ? couponCode : undefined,
-      deliveryMethod: values.deliveryMethod,
       paymentMethod: values.paymentMethod,
       currency,
       shippingAddress: {
@@ -280,6 +289,7 @@ export default function Checkout() {
     try {
       const result = await orderService.submitOrder(request, idempotencyKey.current);
       setOrderConfirmation(result.order);
+      saveDraft(null);
       clearCart();
       idempotencyKey.current = crypto.randomUUID();
       showToast('Order placed successfully!');
@@ -348,23 +358,10 @@ export default function Checkout() {
 
       <form onSubmit={(e) => void handleSubmit(e)} noValidate>
         <div className="grid items-start gap-6 lglayout:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
-          {/* One card, three sections */}
+          {/* One card, two sections */}
           <div className="divide-y divide-border rounded-lg border border-border bg-white">
             <section aria-labelledby="contact-heading" className="p-6 max-md:p-4">
               <ContactDeliveryForm {...formBindings} />
-            </section>
-
-            <section aria-labelledby="delivery-heading" className="p-6 max-md:p-4">
-              <DeliveryMethod
-                methods={shippingMethods}
-                isLoading={shippingQuery.isLoading}
-                error={shippingQuery.error}
-                country={values.country}
-                value={values.deliveryMethod}
-                subtotal={totals?.subtotal ?? null}
-                fieldError={errors.deliveryMethod}
-                onChange={(id) => handleFieldChange('deliveryMethod', id)}
-              />
             </section>
 
             <section aria-labelledby="payment-heading" className="flex flex-col gap-6 p-6 max-md:p-4">
@@ -465,6 +462,18 @@ export default function Checkout() {
               <div className="bg-secondary border border-border rounded-sm px-3.5 py-2.5 text-[0.75rem] text-muted-foreground mb-5 leading-relaxed">
                 {orderConfirmation.message}
               </div>
+
+              <p className="text-[0.8125rem] text-muted-foreground mb-4 text-center">
+                Keep your reference to{' '}
+                <Link
+                  to="/order-status"
+                  search={{ ref: orderConfirmation.orderReference }}
+                  className="font-semibold text-accent-text hover:underline"
+                >
+                  track this order
+                </Link>
+                .
+              </p>
 
               <Button
                 variant="primary"

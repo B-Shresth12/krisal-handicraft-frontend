@@ -66,22 +66,11 @@ export interface ProductFiltersState {
   minRating?: string | number;
   inStockOnly?: boolean;
   sort?: ProductSortOption | string;
+  /** Cap on returned products; `total` still counts every match. */
+  limit?: number;
 }
-
-// Shipping methods are configured per zone in the admin, so ids are open-ended.
-export type ShippingMethodId = string;
 
 export type PaymentMethodId = 'cod' | 'fonepay' | 'card';
-
-export interface ShippingMethod {
-  id: ShippingMethodId;
-  name: string;
-  deliveryTime: string;
-  price: number;
-  freeThreshold?: number;
-  priceNpr?: number;
-  freeThresholdNpr?: number;
-}
 
 export interface PaymentMethod {
   id: PaymentMethodId;
@@ -95,11 +84,9 @@ export interface OrderTotals {
   estimatedTax: number;
   discount: number;
   total: number;
-  /** Null when no shipping method is configured for the destination. */
-  shippingMethod: ShippingMethod | null;
 }
 
-export type OrderTotalsNpr = Omit<OrderTotals, 'shippingMethod'>;
+export type OrderTotalsNpr = OrderTotals;
 
 export interface CartLine {
   lineId: string;
@@ -144,8 +131,6 @@ export interface AppliedCoupon {
 export interface CartQuoteRequest {
   items: CartLine[];
   couponCode?: string;
-  deliveryMethod?: ShippingMethodId;
-  country?: string;
 }
 
 export interface CartQuote {
@@ -181,7 +166,6 @@ export interface BillingAddress {
 export interface OrderRequest {
   items: Array<Pick<CartLine, 'productId' | 'color' | 'size' | 'quantity'>>;
   couponCode?: string;
-  deliveryMethod: ShippingMethodId;
   paymentMethod: PaymentMethodId;
   currency: CurrencyCode;
   shippingAddress: ShippingAddress;
@@ -199,7 +183,6 @@ export interface Order {
   exchangeRate: number;
   shippingAddress: ShippingAddress;
   billingAddress: BillingAddress;
-  deliveryMethod: ShippingMethodId;
   paymentMethod: PaymentMethodId;
   paymentStatus: string;
   status: string;
@@ -281,6 +264,5 @@ export interface ServerCurrency {
 export interface StoreBootstrap {
   store: StoreContent;
   currency: ServerCurrency;
-  shippingMethods: ShippingMethod[];
   paymentMethods: PaymentMethod[];
 }
