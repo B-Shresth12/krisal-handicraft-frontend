@@ -4,7 +4,6 @@ import { useNavigate } from '@tanstack/react-router';
 import { ShieldCheck, Tag, X } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useCurrency } from '@/hooks/useCurrency';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import Button from '@/components/common/Button';
 import { AmountSkeleton } from '@/components/common/LoadingState';
 import { Input } from '@/components/ui/input';
@@ -24,7 +23,6 @@ export default function CartSummary({
 }: CartSummaryProps) {
   const navigate = useNavigate();
   const { formatPrice } = useCurrency();
-  const freeShippingThreshold = useFreeShippingThreshold();
   const { totals, totalsNpr, couponCode, coupon, couponError, issues, applyCoupon, removeCoupon } =
     useCart();
   const [promoCode, setPromoCode] = useState('');
@@ -73,7 +71,7 @@ export default function CartSummary({
           {!totals
             ? <AmountSkeleton />
             : totals.shipping === 0
-              ? `Free${freeShippingThreshold ? ` (Over ${freeShippingThreshold})` : ''}`
+              ? 'Free'
               : formatPrice(totals.shipping, { npr: totalsNpr?.shipping })}
         </span>
       </div>

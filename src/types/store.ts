@@ -281,6 +281,5 @@ export interface ServerCurrency {
 export interface StoreBootstrap {
   store: StoreContent;
   currency: ServerCurrency;
-  shippingMethods: ShippingMethod[];
   paymentMethods: PaymentMethod[];
 }

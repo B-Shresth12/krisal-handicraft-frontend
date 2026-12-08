@@ -2,7 +2,6 @@ import { useNavigate } from '@tanstack/react-router';
 import { X, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useCurrency } from '@/hooks/useCurrency';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import CartItem from '@/components/cart/CartItem';
 import { AmountSkeleton, CartLinesSkeleton } from '@/components/common/LoadingState';
 import Button from '@/components/common/Button';
@@ -11,7 +10,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/com
 export default function CartDrawer() {
   const navigate = useNavigate();
   const { formatPrice } = useCurrency();
-  const freeShippingThreshold = useFreeShippingThreshold();
   const {
     isCartOpen,
     openCart,
@@ -116,8 +114,7 @@ export default function CartDrawer() {
             </div>
 
             <p className="text-[0.75rem] text-muted-subtle mb-3.5">
-              Worldwide courier &amp; gift options calculated at checkout. Free shipping over{' '}
-              {freeShippingThreshold}.
+              Worldwide courier &amp; gift options calculated at checkout. Free worldwide shipping.
             </p>
 
             <div className="flex flex-col gap-2">

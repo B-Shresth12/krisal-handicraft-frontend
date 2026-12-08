@@ -4,7 +4,6 @@ import { Link } from '@tanstack/react-router';
 import { MapPin, Mail, Send } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { useCurrency } from '@/hooks/useCurrency';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { validateNewsletterEmail } from '@/lib/validation';
 import { apiErrorMessage } from '@/lib/api';
 import { useNewsletterSubscription, useBootstrap } from '@/queries/useStoreQueries';
@@ -16,7 +15,6 @@ import { FieldError } from '@/components/ui/field';
 export default function Footer() {
   const { showToast } = useToast();
   const { currency } = useCurrency();
-  const freeShippingThreshold = useFreeShippingThreshold();
   const { store } = useBootstrap();
   const [email, setEmail] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
@@ -130,7 +128,7 @@ export default function Footer() {
                   onClick={(e) => {
                     e.preventDefault();
                     showToast(
-                      `Free worldwide delivery on orders over ${freeShippingThreshold}.`
+                      'Free worldwide delivery on every order.'
                     );
                   }}
                   className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150"

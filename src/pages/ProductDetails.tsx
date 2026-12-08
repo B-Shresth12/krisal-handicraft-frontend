@@ -5,7 +5,6 @@ import { ShoppingBag, Zap, Truck, ShieldCheck, Minus, Plus } from 'lucide-react'
 import { useProductQuery, useRelatedProductsQuery } from '@/queries/useProductQueries';
 import { ProductDetailsSkeleton } from '@/components/common/LoadingState';
 import { useCart } from '@/hooks/useCart';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { useToast } from '@/hooks/useToast';
 import Breadcrumbs from '@/components/common/Breadcrumbs';
 import ProductGallery from '@/components/product/ProductGallery';
@@ -30,7 +29,6 @@ export default function ProductDetails() {
   const { id } = productRouteApi.useParams();
   const navigate = useNavigate();
   const { addItem, openCart } = useCart();
-  const freeShippingThreshold = useFreeShippingThreshold();
   const { showToast } = useToast();
 
   const { data, isLoading: loading } = useProductQuery(id);
@@ -225,8 +223,7 @@ export default function ProductDetails() {
             <div className="flex items-center gap-2.5">
               <Truck size={18} className="text-accent-text shrink-0" />
               <div className="text-[0.75rem] text-muted-foreground">
-                Free worldwide delivery on orders over{' '}
-                {freeShippingThreshold}
+                Free worldwide delivery on every order
               </div>
             </div>
             <div className="flex items-center gap-2.5">
@@ -270,8 +267,7 @@ export default function ProductDetails() {
                   Each singing bowl, chakra set, or gong is wrapped in multi-layer protective cushioning and shipped directly from our Kathmandu workshop with full tracking.
                 </p>
                 <p>
-                  Free standard worldwide delivery applies to orders over{' '}
-                  {freeShippingThreshold}.
+                  Free worldwide delivery applies to every order.
                   Express air courier typically arrives in 3–5 business days.
                 </p>
               </AccordionContent>

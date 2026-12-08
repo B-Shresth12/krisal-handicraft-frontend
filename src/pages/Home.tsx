@@ -13,13 +13,11 @@ import LoadingState from '@/components/common/LoadingState';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
 import { useToast } from '@/hooks/useToast';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { validateNewsletterEmail } from '@/lib/validation';
 
 export default function Home() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const freeShippingThreshold = useFreeShippingThreshold();
 
   const { data: bestRes, isLoading: bestLoading } = useBestsellersQuery(4);
   const { data: newestRes, isLoading: newestLoading } = useProductsQuery({ sort: 'newest' });
@@ -117,8 +115,7 @@ export default function Home() {
                   Free Worldwide Delivery
                 </h4>
                 <p className="text-[0.75rem] text-muted-foreground">
-                  Complimentary insured courier shipping on orders over{' '}
-                  {freeShippingThreshold}.
+                  Complimentary insured courier shipping on every order.
                 </p>
               </div>
             </div>

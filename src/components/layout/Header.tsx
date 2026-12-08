@@ -4,7 +4,6 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Search, ShoppingBag, Menu, Globe } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useCurrency } from '@/hooks/useCurrency';
-import { useFreeShippingThreshold } from '@/hooks/useFreeShipping';
 import { useUiStore } from '@/stores/uiStore';
 import IconButton from '@/components/common/IconButton';
 import BrandLogo from '@/components/common/BrandLogo';
@@ -19,7 +18,6 @@ export default function Header() {
   const navigate = useNavigate();
   const { cartCount, openCart } = useCart();
   const { currency, countryCode, toggleCurrency } = useCurrency();
-  const freeShippingThreshold = useFreeShippingThreshold();
   const mobileMenuOpen = useUiStore((s) => s.mobileMenuOpen);
   const setMobileMenuOpen = useUiStore((s) => s.setMobileMenuOpen);
 
@@ -39,8 +37,7 @@ export default function Header() {
       <header className="sticky top-0 z-[100] bg-white/96 backdrop-blur-[12px] border-b border-border transition-colors duration-250">
         {/* Compact Announcement Bar */}
         <div className="bg-secondary border-b border-border-subtle py-2 px-4 text-center text-[0.78125rem] tracking-[0.04em] text-foreground font-medium">
-          Krisal Handicraft · 30% Off Handcrafted Singing Bowls &amp; Gongs · Free Worldwide Delivery Over{' '}
-          {freeShippingThreshold}
+          Krisal Handicraft · 30% Off Handcrafted Singing Bowls &amp; Gongs · Free Worldwide Delivery
         </div>
 
         <div className="container">
