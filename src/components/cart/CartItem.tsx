@@ -23,7 +23,7 @@ export default function CartItem({
 
   if (!item || !item.product) return null;
 
-  const { product, color, size, quantity, lineId, price, priceNpr } = item;
+  const { product, color, size, quantity, lineId, price } = item;
   const atStockLimit = product.stockCount !== undefined && quantity >= product.stockCount;
 
   return (
@@ -61,10 +61,10 @@ export default function CartItem({
         )}
 
         <div className="text-[0.875rem] font-bold text-foreground tabular-nums mt-0.5">
-          {formatPrice(price * quantity, { npr: priceNpr * quantity })}
+          {formatPrice(price * quantity)}
           {quantity > 1 && (
             <span className="text-[0.6875rem] text-muted-subtle ml-1.5 font-normal">
-              ({formatPrice(price, { npr: priceNpr })} each)
+              ({formatPrice(price)} each)
             </span>
           )}
         </div>

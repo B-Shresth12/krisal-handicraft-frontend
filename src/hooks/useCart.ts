@@ -12,7 +12,6 @@ import type {
   CartQuoteRequest,
   EnrichedCartItem,
   OrderTotals,
-  OrderTotalsNpr,
 } from '@/types/store';
 
 export interface CartFacadeValue {
@@ -22,7 +21,6 @@ export interface CartFacadeValue {
   cartCount: number;
   /** Null while the cart is empty or the first quote is loading. */
   totals: OrderTotals | null;
-  totalsNpr: OrderTotalsNpr | null;
   couponCode: string;
   coupon: AppliedCoupon | null;
   couponError: string | null;
@@ -109,7 +107,6 @@ export function useCart(): CartFacadeValue {
     items,
     cartCount,
     totals: quote?.totals ?? null,
-    totalsNpr: quote?.totalsNpr ?? null,
     couponCode,
     coupon: quote?.coupon ?? null,
     couponError: quote?.couponError ?? null,

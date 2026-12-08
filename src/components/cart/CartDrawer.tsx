@@ -18,7 +18,6 @@ export default function CartDrawer() {
     items,
     cartCount,
     totals,
-    totalsNpr,
     issues,
     updateQuantity,
     removeItem,
@@ -106,7 +105,7 @@ export default function CartDrawer() {
               <span>Subtotal</span>
               <span className="font-sans font-bold text-foreground tabular-nums text-[1.0625rem]">
                 {totals ? (
-                  formatPrice(totals.subtotal, { npr: totalsNpr?.subtotal })
+                  formatPrice(totals.subtotal)
                 ) : (
                   <AmountSkeleton className="h-5 w-20" />
                 )}

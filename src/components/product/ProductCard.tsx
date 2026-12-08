@@ -98,9 +98,6 @@ export default function ProductCard({ product }: ProductCardProps) {
         <div className="flex flex-col gap-2.5 mt-auto pt-2 border-t border-border-subtle">
           <Price
             price={product.price}
-            originalPrice={product.originalPrice}
-            priceNpr={product.priceNpr}
-            originalPriceNpr={product.originalPriceNpr}
             className="flex-wrap"
           />
 

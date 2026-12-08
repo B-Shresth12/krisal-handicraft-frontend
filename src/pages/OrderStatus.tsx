@@ -121,7 +121,7 @@ export default function OrderStatus() {
                   {item.quantity} × {item.product.name}
                 </span>
                 <span className="tabular-nums whitespace-nowrap">
-                  {formatPrice(item.lineTotal, { npr: item.lineTotalNpr })}
+                  {formatPrice(item.lineTotal, { currency: order.currency })}
                 </span>
               </li>
             ))}
@@ -129,7 +129,7 @@ export default function OrderStatus() {
           <div className="flex justify-between font-bold text-foreground border-t border-border mt-3 pt-3">
             <span>Total</span>
             <span className="tabular-nums">
-              {formatPrice(order.totals.total, { npr: order.totalsNpr.total })}
+              {formatPrice(order.totals.total, { currency: order.currency })}
             </span>
           </div>
         </section>

@@ -4,7 +4,11 @@ import { useCategoriesQuery } from '@/queries/useCategoryQueries';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { CURRENCY_NPR } from '@/utils/currency';
 import type { ProductFiltersState } from '@/types/store';
+
+/** Quick price ranges in each display currency (NPR prices are set separately, not converted). */
+const PRICE_PRESETS = { USD: [200, 500], NPR: [25000, 70000] } as const;
 
 export interface ProductFiltersProps {
   filters?: ProductFiltersState;
@@ -21,7 +25,7 @@ export default function ProductFilters({
   hideCategoryFilter = false,
   className = '',
 }: ProductFiltersProps) {
-  const { currency, formatPrice, toDisplayAmount, toUsdAmount } = useCurrency();
+  const { currency, formatPrice } = useCurrency();
   const categories = useCategoriesQuery().data?.categories ?? [];
 
   const currentCategory = filters.category || 'all';
@@ -30,36 +34,20 @@ export default function ProductFilters({
   const currentRating = filters.minRating ?? '';
   const currentInStockOnly = !!filters.inStockOnly;
 
-  const displayMinPrice =
-    currentMinPrice !== '' ? String(toDisplayAmount(Number(currentMinPrice))) : '';
-  const displayMaxPrice =
-    currentMaxPrice !== '' ? String(toDisplayAmount(Number(currentMaxPrice))) : '';
+  // Amounts are in the display currency as typed; the API filters NPR prices when currency is NPR.
+  const formatAmount = (amount: number) => formatPrice(amount, { forceDecimals: false });
+  const [presetLow, presetHigh] = PRICE_PRESETS[currency === CURRENCY_NPR ? 'NPR' : 'USD'];
 
   const handleCategoryClick = (catSlug: string) => {
     onFilterChange({ category: catSlug === 'all' ? '' : catSlug });
   };
 
-  const handlePriceChange = (minUsd: string | number, maxUsd: string | number) => {
-    onFilterChange({ minPrice: minUsd, maxPrice: maxUsd });
+  const handlePriceChange = (min: string | number, max: string | number) => {
+    onFilterChange({ minPrice: min, maxPrice: max });
   };
 
-  const handleDisplayMinInput = (rawValue: string) => {
-    if (rawValue === '') {
-      handlePriceChange('', currentMaxPrice);
-      return;
-    }
-    const usdVal = toUsdAmount(Number(rawValue));
-    handlePriceChange(usdVal > 0 ? String(usdVal) : '', currentMaxPrice);
-  };
-
-  const handleDisplayMaxInput = (rawValue: string) => {
-    if (rawValue === '') {
-      handlePriceChange(currentMinPrice, '');
-      return;
-    }
-    const usdVal = toUsdAmount(Number(rawValue));
-    handlePriceChange(currentMinPrice, usdVal > 0 ? String(usdVal) : '');
-  };
+  /** Empty, zero or negative input clears that bound. */
+  const priceInput = (rawValue: string) => (Number(rawValue) > 0 ? rawValue : '');
 
   const handleRatingChange = (rating: number) => {
     onFilterChange({ minRating: rating === Number(currentRating) ? '' : rating });
@@ -146,8 +134,8 @@ export default function ProductFilters({
             <Input
               type="number"
               placeholder={`Min ${currency}`}
-              value={displayMinPrice}
-              onChange={(e) => handleDisplayMinInput(e.target.value)}
+              value={currentMinPrice}
+              onChange={(e) => handlePriceChange(priceInput(e.target.value), currentMaxPrice)}
               inputSize="sm"
               className="py-1.5 px-2"
               aria-label={`Minimum price in ${currency}`}
@@ -157,8 +145,8 @@ export default function ProductFilters({
             <Input
               type="number"
               placeholder={`Max ${currency}`}
-              value={displayMaxPrice}
-              onChange={(e) => handleDisplayMaxInput(e.target.value)}
+              value={currentMaxPrice}
+              onChange={(e) => handlePriceChange(currentMinPrice, priceInput(e.target.value))}
               inputSize="sm"
               className="py-1.5 px-2"
               aria-label={`Maximum price in ${currency}`}
@@ -167,13 +155,13 @@ export default function ProductFilters({
         </div>
         <div className="flex flex-wrap gap-1.5">
           {[
-            { label: `Under ${formatPrice(200, { forceDecimals: false })}`, min: '', max: 200 },
+            { label: `Under ${formatAmount(presetLow)}`, min: '', max: presetLow },
             {
-              label: `${formatPrice(200, { forceDecimals: false })} – ${formatPrice(500, { forceDecimals: false })}`,
-              min: 200,
-              max: 500,
+              label: `${formatAmount(presetLow)} – ${formatAmount(presetHigh)}`,
+              min: presetLow,
+              max: presetHigh,
             },
-            { label: `${formatPrice(500, { forceDecimals: false })}+`, min: 500, max: '' },
+            { label: `${formatAmount(presetHigh)}+`, min: presetHigh, max: '' },
           ].map((preset, idx) => (
             <button
               key={idx}

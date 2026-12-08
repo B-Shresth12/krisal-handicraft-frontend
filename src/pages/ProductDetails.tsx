@@ -155,9 +155,6 @@ export default function ProductDetails() {
           <div className="flex items-baseline gap-3 py-2 border-y border-border-subtle mb-4">
             <Price
               price={product.price}
-              originalPrice={product.originalPrice}
-              priceNpr={product.priceNpr}
-              originalPriceNpr={product.originalPriceNpr}
               size="lg"
             />
           </div>

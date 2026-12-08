@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { X, ShoppingBag, Search, Globe, Heart } from 'lucide-react';
+import { X, ShoppingBag, Search, Heart } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
-import { useCurrency } from '@/hooks/useCurrency';
 import { useWishlist } from '@/hooks/useWishlist';
 import BrandLogo from '@/components/common/BrandLogo';
 import { useCategoriesQuery } from '@/queries/useCategoryQueries';
@@ -19,7 +18,6 @@ const MOBILE_LINK_ACTIVE = 'text-accent-text';
 
 export default function MobileMenu({ isOpen, onClose, onOpenSearch }: MobileMenuProps) {
   const { cartCount, openCart } = useCart();
-  const { currency, toggleCurrency } = useCurrency();
   const { wishlistCount } = useWishlist();
   const categories = (useCategoriesQuery().data?.categories ?? []).filter((c) => c.id !== 'all');
 
@@ -110,17 +108,6 @@ export default function MobileMenu({ isOpen, onClose, onOpenSearch }: MobileMenu
           >
             <Heart size={16} /> Wishlist ({wishlistCount})
           </Link>
-          <div className="flex items-center justify-between mb-3">
-            <button
-              type="button"
-              onClick={toggleCurrency}
-              className="inline-flex items-center gap-[5px] h-[34px] px-2.5 rounded-sm border border-border bg-background text-foreground text-[0.75rem] font-bold tracking-[0.05em] whitespace-nowrap shrink-0 transition-all duration-150 hover:bg-secondary hover:border-border-strong"
-              aria-label={`Switch currency (currently ${currency})`}
-            >
-              <Globe size={13} className="text-accent-text" aria-hidden="true" />
-              <span>Currency: {currency}</span>
-            </button>
-          </div>
           <p className="text-[0.75rem] text-muted-subtle">
             Krisal Handicraft · Handmade in the Himalayas, Made for Your Peace.
           </p>

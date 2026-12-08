@@ -23,7 +23,7 @@ export default function CartSummary({
 }: CartSummaryProps) {
   const navigate = useNavigate();
   const { formatPrice } = useCurrency();
-  const { totals, totalsNpr, couponCode, coupon, couponError, issues, applyCoupon, removeCoupon } =
+  const { totals, couponCode, coupon, couponError, issues, applyCoupon, removeCoupon } =
     useCart();
   // Keep the typed code (even when invalid) so the shopper can correct it.
   const flaggedLines = new Set(issues.map((issue) => issue.lineId)).size;
@@ -57,7 +57,7 @@ export default function CartSummary({
       <div className="flex items-center justify-between mb-2 text-[0.875rem] text-muted-foreground">
         <span>Items Subtotal</span>
         <span className="tabular-nums text-foreground font-semibold">
-          {totals ? formatPrice(totals.subtotal, { npr: totalsNpr?.subtotal }) : <AmountSkeleton />}
+          {totals ? formatPrice(totals.subtotal) : <AmountSkeleton />}
         </span>
       </div>
 
@@ -66,7 +66,7 @@ export default function CartSummary({
         <span className="tabular-nums text-foreground">
           {!totals?.estimatedTax
             ? 'Included'
-            : formatPrice(totals.estimatedTax, { npr: totalsNpr?.estimatedTax })}
+            : formatPrice(totals.estimatedTax)}
         </span>
       </div>
 
@@ -74,7 +74,7 @@ export default function CartSummary({
         <div className="flex items-center justify-between mb-2 text-[0.875rem] text-success font-semibold">
           <span>Community Discount{coupon ? ` (${coupon.label})` : ''}</span>
           <span className="tabular-nums">
-            -{formatPrice(totals.discount, { npr: totalsNpr?.discount })}
+            -{formatPrice(totals.discount)}
           </span>
         </div>
       )}
@@ -84,7 +84,7 @@ export default function CartSummary({
         <span>Estimated Total</span>
         <span className="font-sans font-bold text-foreground tabular-nums text-[1.1875rem]">
           {totals ? (
-            formatPrice(totals.total, { npr: totalsNpr?.total })
+            formatPrice(totals.total)
           ) : (
             <AmountSkeleton className="h-6 w-24" />
           )}

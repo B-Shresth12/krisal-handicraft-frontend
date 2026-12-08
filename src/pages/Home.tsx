@@ -9,7 +9,10 @@ import { apiErrorMessage } from '@/lib/api';
 import heroSingingBowlImg from '@/assets/images/hero_singing_bowl_1794811478741.jpg';
 import ProductGrid from '@/components/product/ProductGrid';
 import Button from '@/components/common/Button';
-import LoadingState from '@/components/common/LoadingState';
+import LoadingState, {
+  CollectionTilesSkeleton,
+  ReviewCardsSkeleton,
+} from '@/components/common/LoadingState';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
 import { useToast } from '@/hooks/useToast';
@@ -26,13 +29,14 @@ export default function Home() {
   const { data: newestRes, isLoading: newestLoading } = useProductsQuery(NEWEST_FILTERS);
 
   const { store } = useBootstrap();
-  const collections = useCollectionsQuery(true).data?.collections ?? [];
-  const reviews = useReviewsQuery(true, 3).data?.reviews ?? [];
+  const collectionsQuery = useCollectionsQuery(true);
+  const reviewsQuery = useReviewsQuery(true, 3);
+  const collections = collectionsQuery.data?.collections ?? [];
+  const reviews = reviewsQuery.data?.reviews ?? [];
   const newsletter = useNewsletterSubscription('home');
 
   const bestsellers = bestRes?.products ?? [];
   const featuredProducts = newestRes?.products ?? [];
-  const loading = bestLoading || newestLoading;
 
   const [newsEmail, setNewsEmail] = useState('');
   const [newsSuccess, setNewsSuccess] = useState(false);
@@ -174,34 +178,38 @@ export default function Home() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-3 max-lglayout:grid-cols-2 max-cards:grid-cols-1 gap-4 mt-6">
-            {collections.map((col) => (
-              <Link
-                key={col.id}
-                to="/shop"
-                search={{ category: col.slug }}
-                className="group bg-card border border-border rounded-sm overflow-hidden flex flex-col transition-all duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md"
-                aria-label={`Explore ${col.name}`}
-              >
-                <div className="w-full aspect-[4/3] overflow-hidden bg-background-subtle">
-                  <img
-                    src={col.image}
-                    alt={col.name}
-                    className="w-full h-full object-cover transition-transform duration-250 group-hover:scale-[1.04]"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="p-3.5 text-center">
-                  <h3 className="font-display text-[1.1875rem] font-semibold text-foreground mb-0.5">
-                    {col.name}
-                  </h3>
-                  <span className="text-[0.75rem] text-muted-subtle">
-                    {col.itemCount} Curated Offerings
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
+          {collectionsQuery.isLoading ? (
+            <CollectionTilesSkeleton />
+          ) : (
+            <div className="grid grid-cols-3 max-lglayout:grid-cols-2 max-cards:grid-cols-1 gap-4 mt-6">
+              {collections.map((col) => (
+                <Link
+                  key={col.id}
+                  to="/shop"
+                  search={{ category: col.slug }}
+                  className="group bg-card border border-border rounded-sm overflow-hidden flex flex-col transition-all duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md"
+                  aria-label={`Explore ${col.name}`}
+                >
+                  <div className="w-full aspect-[4/3] overflow-hidden bg-background-subtle">
+                    <img
+                      src={col.image}
+                      alt={col.name}
+                      className="w-full h-full object-cover transition-transform duration-250 group-hover:scale-[1.04]"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="p-3.5 text-center">
+                    <h3 className="font-display text-[1.1875rem] font-semibold text-foreground mb-0.5">
+                      {col.name}
+                    </h3>
+                    <span className="text-[0.75rem] text-muted-subtle">
+                      {col.itemCount} Curated Offerings
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -222,7 +230,7 @@ export default function Home() {
             </Link>
           </div>
 
-          {loading ? (
+          {bestLoading ? (
             <LoadingState count={4} columns={4} />
           ) : (
             <ProductGrid products={bestsellers} columns={4} />
@@ -275,7 +283,7 @@ export default function Home() {
             </Link>
           </div>
 
-          {loading ? (
+          {newestLoading ? (
             <LoadingState count={4} columns={4} />
           ) : (
             <ProductGrid products={featuredProducts} columns={4} />
@@ -284,7 +292,7 @@ export default function Home() {
       </section>
 
       {/* 7. Verified Reviews & Kathmandu Artisans Highlight */}
-      {reviews.length > 0 && (
+      {(reviewsQuery.isLoading || reviews.length > 0) && (
         <section
           className="pt-9 pb-14 bg-background-subtle border-t border-border-subtle"
           aria-labelledby="reviews-heading"
@@ -299,32 +307,36 @@ export default function Home() {
               </h2>
             </div>
 
-            <div className="grid grid-cols-3 max-lglayout:grid-cols-2 max-cards:grid-cols-1 gap-5">
-              {reviews.map((rev) => (
-                <article
-                  key={rev.id}
-                  className="bg-card border border-border rounded-md p-5 flex flex-col justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-accent-text font-bold text-[0.875rem]">
-                        {'★'.repeat(rev.rating)}
-                      </span>
-                      <span className="text-[0.75rem] text-muted-subtle">{rev.date}</span>
+            {reviewsQuery.isLoading ? (
+              <ReviewCardsSkeleton />
+            ) : (
+              <div className="grid grid-cols-3 max-lglayout:grid-cols-2 max-cards:grid-cols-1 gap-5">
+                {reviews.map((rev) => (
+                  <article
+                    key={rev.id}
+                    className="bg-card border border-border rounded-md p-5 flex flex-col justify-between gap-3"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-accent-text font-bold text-[0.875rem]">
+                          {'★'.repeat(rev.rating)}
+                        </span>
+                        <span className="text-[0.75rem] text-muted-subtle">{rev.date}</span>
+                      </div>
+                      <p className="text-[0.875rem] text-foreground leading-[1.6]">
+                        “{rev.comment}”
+                      </p>
                     </div>
-                    <p className="text-[0.875rem] text-foreground leading-[1.6]">
-                      “{rev.comment}”
-                    </p>
-                  </div>
-                  <div className="border-t border-border-subtle pt-2.5">
-                    <div className="text-[0.8125rem] font-bold text-foreground">{rev.author}</div>
-                    <div className="text-[0.75rem] text-muted-subtle whitespace-nowrap overflow-hidden text-ellipsis">
-                      {rev.productTitle}
+                    <div className="border-t border-border-subtle pt-2.5">
+                      <div className="text-[0.8125rem] font-bold text-foreground">{rev.author}</div>
+                      <div className="text-[0.75rem] text-muted-subtle whitespace-nowrap overflow-hidden text-ellipsis">
+                        {rev.productTitle}
+                      </div>
                     </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}

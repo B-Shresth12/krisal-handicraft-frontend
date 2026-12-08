@@ -11,7 +11,6 @@ import type {
   CartIssue,
   EnrichedCartItem,
   OrderTotals,
-  OrderTotalsNpr,
 } from '@/types/store';
 
 export interface OrderSummaryProps {
@@ -20,7 +19,6 @@ export interface OrderSummaryProps {
   lineCount: number;
   issues: CartIssue[];
   totals: OrderTotals | null;
-  totalsNpr: OrderTotalsNpr | null;
   coupon: AppliedCoupon | null;
 }
 
@@ -47,7 +45,6 @@ export function OrderSummaryContent({
   lineCount,
   issues,
   totals,
-  totalsNpr,
   coupon,
 }: OrderSummaryProps) {
   const { formatPrice } = useCurrency();
@@ -93,7 +90,7 @@ export function OrderSummaryContent({
                   )}
                 </div>
                 <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-foreground">
-                  {formatPrice(item.price * item.quantity, { npr: item.priceNpr * item.quantity })}
+                  {formatPrice(item.price * item.quantity)}
                 </span>
               </li>
             );
@@ -111,18 +108,18 @@ export function OrderSummaryContent({
       <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
         <SummaryRow
           label="Subtotal"
-          value={totals ? formatPrice(totals.subtotal, { npr: totalsNpr?.subtotal }) : pending}
+          value={totals ? formatPrice(totals.subtotal) : pending}
         />
         {totals && totals.estimatedTax > 0 && (
           <SummaryRow
             label="Export handling"
-            value={formatPrice(totals.estimatedTax, { npr: totalsNpr?.estimatedTax })}
+            value={formatPrice(totals.estimatedTax)}
           />
         )}
         {totals && totals.discount > 0 && (
           <SummaryRow
             label={coupon ? `Discount (${coupon.label})` : 'Discount'}
-            value={`−${formatPrice(totals.discount, { npr: totalsNpr?.discount })}`}
+            value={`−${formatPrice(totals.discount)}`}
             className="text-success-hover"
           />
         )}
@@ -132,7 +129,7 @@ export function OrderSummaryContent({
         <span className="text-[15px] font-semibold text-foreground">Total</span>
         <span className="whitespace-nowrap text-[22px] font-semibold tabular-nums text-foreground">
           {totals ? (
-            formatPrice(totals.total, { npr: totalsNpr?.total })
+            formatPrice(totals.total)
           ) : (
             <AmountSkeleton className="h-7 w-28" />
           )}

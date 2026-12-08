@@ -37,6 +37,8 @@ export default function Shop() {
   const search = shopRouteApi.useSearch();
   const navigate = useNavigate({ from: '/shop' });
   const { formatPrice } = useCurrency();
+  // Price filter amounts are in the display currency as typed.
+  const formatAmount = (amount: number) => formatPrice(amount, { forceDecimals: false });
   const listTopRef = useRef<HTMLDivElement>(null);
 
   const mobileFilterOpen = useUiStore((s) => s.mobileFilterOpen);
@@ -154,10 +156,10 @@ export default function Shop() {
   }
   if (activeMinPrice || activeMaxPrice) {
     const minText = activeMinPrice
-      ? formatPrice(Number(activeMinPrice), { forceDecimals: false })
-      : formatPrice(0, { forceDecimals: false });
+      ? formatAmount(Number(activeMinPrice))
+      : formatAmount(0);
     const maxText = activeMaxPrice
-      ? formatPrice(Number(activeMaxPrice), { forceDecimals: false })
+      ? formatAmount(Number(activeMaxPrice))
       : 'Any';
     activeChips.push({
       key: 'price',

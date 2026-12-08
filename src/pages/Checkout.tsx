@@ -185,7 +185,7 @@ function checkoutReducer(state: CheckoutFormState, action: CheckoutAction): Chec
 
 export default function Checkout() {
   const navigate = useNavigate();
-  const { formatPrice, currency } = useCurrency();
+  const { formatPrice } = useCurrency();
   const { showToast } = useToast();
   const { paymentMethods } = useBootstrap();
 
@@ -201,7 +201,7 @@ export default function Checkout() {
   }));
 
   const { values, errors, isSubmitting } = state;
-  const { cartLines, items, totals, totalsNpr, couponCode, coupon, issues, clearCart } = useCart();
+  const { cartLines, items, totals, couponCode, coupon, issues, clearCart } = useCart();
 
   const canPlaceOrder = Boolean(totals) && issues.length === 0;
   const orderPlaced = orderConfirmation !== null;
@@ -261,7 +261,6 @@ export default function Checkout() {
       })),
       couponCode: coupon ? couponCode : undefined,
       paymentMethod: values.paymentMethod,
-      currency,
       shippingAddress: {
         fullName: values.fullName.trim(),
         email: values.email.trim(),
@@ -337,8 +336,8 @@ export default function Checkout() {
     onFieldChange: handleFieldChange,
     onFieldBlur: handleFieldBlur,
   };
-  const summaryProps = { items, lineCount: cartLines.length, issues, totals, totalsNpr, coupon };
-  const totalLabel = totals ? formatPrice(totals.total, { npr: totalsNpr?.total }) : null;
+  const summaryProps = { items, lineCount: cartLines.length, issues, totals, coupon };
+  const totalLabel = totals ? formatPrice(totals.total) : null;
   const placeOrder = {
     totalLabel,
     isSubmitting,
@@ -452,9 +451,7 @@ export default function Checkout() {
                 <div className="flex items-center justify-between text-[1.0625rem] font-bold text-foreground pt-2.5 mt-2.5 border-t border-border">
                   <span>Total Amount</span>
                   <span className="font-sans font-bold text-foreground tabular-nums">
-                    {formatPrice(orderConfirmation.totals.total, {
-                      npr: orderConfirmation.totalsNpr.total,
-                    })}
+                    {formatPrice(orderConfirmation.totals.total, { currency: orderConfirmation.currency })}
                   </span>
                 </div>
               </div>

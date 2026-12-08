@@ -12,7 +12,7 @@ import { bootstrapQueryOptions } from '@/queries/useStoreQueries';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import CartDrawer from '@/components/cart/CartDrawer';
-import { ListingPageSkeleton } from '@/components/common/LoadingState';
+import { RouteSkeleton } from '@/components/common/LoadingState';
 import EmptyState from '@/components/common/EmptyState';
 import BrandLogo from '@/components/common/BrandLogo';
 import { Toaster } from '@/components/ui/sonner';
@@ -42,12 +42,13 @@ function RootLayout() {
 
 /** First-load shell: header bar and page skeleton while /bootstrap and the page's data load. */
 function RootPending() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <div className="min-h-screen bg-background">
       <div className="h-[var(--header-height)] border-b border-border flex items-center container">
         <BrandLogo size="md" />
       </div>
-      <ListingPageSkeleton withFilters={false} />
+      <RouteSkeleton pathname={pathname} />
     </div>
   );
 }
