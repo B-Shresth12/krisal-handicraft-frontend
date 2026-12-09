@@ -12,14 +12,7 @@ import type {
   CartQuoteRequest,
   EnrichedCartItem,
   OrderTotals,
-  OrderTotalsNpr,
-  ShippingMethodId,
 } from '@/types/store';
-
-export interface CartPricingOptions {
-  deliveryMethod?: ShippingMethodId;
-  country?: string;
-}
 
 export interface CartFacadeValue {
   cartLines: CartLine[];
@@ -28,7 +21,6 @@ export interface CartFacadeValue {
   cartCount: number;
   /** Null while the cart is empty or the first quote is loading. */
   totals: OrderTotals | null;
-  totalsNpr: OrderTotalsNpr | null;
   couponCode: string;
   coupon: AppliedCoupon | null;
   couponError: string | null;
@@ -38,7 +30,13 @@ export interface CartFacadeValue {
   isCartOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (productId: string, variant?: CartVariantInput, quantity?: number) => void;
+  /** `maxQuantity` (the product's stock) caps the line's total quantity. */
+  addItem: (
+    productId: string,
+    variant?: CartVariantInput,
+    quantity?: number,
+    maxQuantity?: number
+  ) => void;
   updateQuantity: (lineId: string, quantity: number) => void;
   removeItem: (lineId: string) => void;
   clearCart: () => void;
@@ -46,7 +44,7 @@ export interface CartFacadeValue {
   removeCoupon: () => void;
 }
 
-export function useCart(options: CartPricingOptions = {}): CartFacadeValue {
+export function useCart(): CartFacadeValue {
   const { cartLines, couponCode, setCouponCode, addItem, updateQuantity, removeItem, clearCart } =
     useCartStore(
       useShallow((s) => ({
@@ -71,8 +69,6 @@ export function useCart(options: CartPricingOptions = {}): CartFacadeValue {
   const request: CartQuoteRequest = {
     items: cartLines,
     couponCode: couponCode || undefined,
-    deliveryMethod: options.deliveryMethod,
-    country: options.country,
   };
 
   const quoteQuery = useQuery({
@@ -111,7 +107,6 @@ export function useCart(options: CartPricingOptions = {}): CartFacadeValue {
     items,
     cartCount,
     totals: quote?.totals ?? null,
-    totalsNpr: quote?.totalsNpr ?? null,
     couponCode,
     coupon: quote?.coupon ?? null,
     couponError: quote?.couponError ?? null,

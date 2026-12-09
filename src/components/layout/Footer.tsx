@@ -12,10 +12,28 @@ import BrandLogo from '@/components/common/BrandLogo';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
 
+const FOOTER_LINK =
+  'text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150';
+
+const CARE_LINKS = [
+  { to: '/cart', label: 'Shopping Bag' },
+  { to: '/order-status', label: 'Track Your Order' },
+  { to: '/shipping', label: 'Delivery & Protective Packing' },
+  { to: '/returns', label: 'Returns & Exchanges' },
+  { to: '/contact', label: 'Contact Us' },
+  { to: '/about', label: 'About Krisal Handicraft' },
+] as const;
+
 export default function Footer() {
   const { showToast } = useToast();
   const { currency } = useCurrency();
   const { store } = useBootstrap();
+  const socialLinks = (
+    [
+      ['Instagram', store.contact.socialLinks.instagram],
+      ['Facebook', store.contact.socialLinks.facebook],
+    ] as const
+  ).filter(([, href]) => href.trim() !== '');
   const [email, setEmail] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
   const [emailError, setEmailError] = useState('');
@@ -112,50 +130,21 @@ export default function Footer() {
               Artisan Studio &amp; Care
             </h4>
             <ul className="list-none flex flex-col gap-2 p-0 m-0">
-              <li>
-                <Link to="/cart" className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150">
-                  Shopping Bag
-                </Link>
-              </li>
-              <li>
-                <Link to="/checkout" className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150">
-                  Checkout &amp; Dispatch
-                </Link>
-              </li>
-              <li>
-                <a
-                  href="#shipping"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    showToast(
-                      'Free worldwide delivery on every order.'
-                    );
-                  }}
-                  className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150"
-                >
-                  Shipping &amp; Protective Packing
-                </a>
-              </li>
-              <li>
-                <a
-                  href={store.contact.socialLinks.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150"
-                >
-                  Instagram (@fullmoon_chakra)
-                </a>
-              </li>
-              <li>
-                <a
-                  href={store.contact.socialLinks.facebook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[0.84375rem] text-muted-foreground hover:text-foreground transition-colors duration-150"
-                >
-                  Facebook Atelier Page
-                </a>
-              </li>
+              {CARE_LINKS.map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to} className={FOOTER_LINK}>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+              {/* Social links are admin-managed; hide any without a URL. */}
+              {socialLinks.map(([label, href]) => (
+                <li key={label}>
+                  <a href={href} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
+                    {label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -208,7 +197,10 @@ export default function Footer() {
           <div>
             &copy; {new Date().getFullYear()} Krisal Handicraft. Handcrafted in Kathmandu, Nepal.
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-wrap">
+            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link to="/terms" className="hover:text-foreground">Terms</Link>
+            <span aria-hidden="true">·</span>
             <span>Currency: {currency}</span>
             <span aria-hidden="true">·</span>
             <span>Kathmandu, Nepal</span>

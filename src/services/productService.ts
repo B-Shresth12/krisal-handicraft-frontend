@@ -34,6 +34,7 @@ export const productService = {
         minRating: filters.minRating,
         inStockOnly: filters.inStockOnly,
         sort: filters.sort,
+        limit: filters.limit,
       },
     });
   },

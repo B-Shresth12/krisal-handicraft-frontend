@@ -13,10 +13,9 @@ export interface Product {
   name: string;
   category: string;
   categorySlug: string;
+  /** In `currency`: the API sends only the visitor's currency (decided by IP). */
   price: number;
-  originalPrice?: number;
-  priceNpr: number;
-  originalPriceNpr?: number;
+  currency: CurrencyCode;
   rating: number;
   reviewCount: number;
   image: string;
@@ -66,22 +65,11 @@ export interface ProductFiltersState {
   minRating?: string | number;
   inStockOnly?: boolean;
   sort?: ProductSortOption | string;
+  /** Cap on returned products; `total` still counts every match. */
+  limit?: number;
 }
-
-// Shipping methods are configured per zone in the admin, so ids are open-ended.
-export type ShippingMethodId = string;
 
 export type PaymentMethodId = 'cod' | 'fonepay' | 'card';
-
-export interface ShippingMethod {
-  id: ShippingMethodId;
-  name: string;
-  deliveryTime: string;
-  price: number;
-  freeThreshold?: number;
-  priceNpr?: number;
-  freeThresholdNpr?: number;
-}
 
 export interface PaymentMethod {
   id: PaymentMethodId;
@@ -95,11 +83,8 @@ export interface OrderTotals {
   estimatedTax: number;
   discount: number;
   total: number;
-  /** Null when no shipping method is configured for the destination. */
-  shippingMethod: ShippingMethod | null;
 }
 
-export type OrderTotalsNpr = Omit<OrderTotals, 'shippingMethod'>;
 
 export interface CartLine {
   lineId: string;
@@ -113,9 +98,7 @@ export interface CartLine {
 export interface EnrichedCartItem extends CartLine {
   product: Product;
   price: number;
-  priceNpr: number;
   lineTotal: number;
-  lineTotalNpr: number;
 }
 
 export type CartIssueCode =
@@ -144,14 +127,12 @@ export interface AppliedCoupon {
 export interface CartQuoteRequest {
   items: CartLine[];
   couponCode?: string;
-  deliveryMethod?: ShippingMethodId;
-  country?: string;
 }
 
 export interface CartQuote {
   items: EnrichedCartItem[];
   totals: OrderTotals;
-  totalsNpr: OrderTotalsNpr;
+  currency: CurrencyCode;
   coupon: AppliedCoupon | null;
   couponError: string | null;
   issues: CartIssue[];
@@ -181,9 +162,7 @@ export interface BillingAddress {
 export interface OrderRequest {
   items: Array<Pick<CartLine, 'productId' | 'color' | 'size' | 'quantity'>>;
   couponCode?: string;
-  deliveryMethod: ShippingMethodId;
   paymentMethod: PaymentMethodId;
-  currency: CurrencyCode;
   shippingAddress: ShippingAddress;
   useShippingForBilling: boolean;
   billingAddress: BillingAddress | null;
@@ -194,12 +173,10 @@ export interface Order {
   createdAt: string;
   items: EnrichedCartItem[];
   totals: OrderTotals;
-  totalsNpr: OrderTotalsNpr;
+  /** The currency the order was placed in; every amount above is in it. */
   currency: CurrencyCode;
-  exchangeRate: number;
   shippingAddress: ShippingAddress;
   billingAddress: BillingAddress;
-  deliveryMethod: ShippingMethodId;
   paymentMethod: PaymentMethodId;
   paymentStatus: string;
   status: string;
@@ -273,7 +250,6 @@ export interface StoreContent {
 
 export interface ServerCurrency {
   base: CurrencyCode;
-  usdToNprRate: number;
   detectedCountry: string | null;
   suggested: CurrencyCode;
 }

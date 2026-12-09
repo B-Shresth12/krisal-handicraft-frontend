@@ -37,6 +37,8 @@ export default function Shop() {
   const search = shopRouteApi.useSearch();
   const navigate = useNavigate({ from: '/shop' });
   const { formatPrice } = useCurrency();
+  // Price filter amounts are in the display currency as typed.
+  const formatAmount = (amount: number) => formatPrice(amount, { forceDecimals: false });
   const listTopRef = useRef<HTMLDivElement>(null);
 
   const mobileFilterOpen = useUiStore((s) => s.mobileFilterOpen);
@@ -136,7 +138,7 @@ export default function Shop() {
 
   const pageDescription =
     categoryMeta && categoryMeta.slug !== 'all'
-      ? `Explore handcrafted instruments in ${categoryMeta.name} crafted in Kathmandu, Nepal with complimentary worldwide delivery.`
+      ? `Explore handcrafted instruments in ${categoryMeta.name} crafted in Kathmandu, Nepal.`
       : 'Browse all our handcrafted singing bowls, Full Moon chakra sets, Himalayan gongs, tingsha cymbals, and Tibetan prayer wheels.';
 
   const activeChips: ActiveFilterChip[] = [];
@@ -154,10 +156,10 @@ export default function Shop() {
   }
   if (activeMinPrice || activeMaxPrice) {
     const minText = activeMinPrice
-      ? formatPrice(Number(activeMinPrice), { forceDecimals: false })
-      : formatPrice(0, { forceDecimals: false });
+      ? formatAmount(Number(activeMinPrice))
+      : formatAmount(0);
     const maxText = activeMaxPrice
-      ? formatPrice(Number(activeMaxPrice), { forceDecimals: false })
+      ? formatAmount(Number(activeMaxPrice))
       : 'Any';
     activeChips.push({
       key: 'price',
@@ -268,8 +270,12 @@ export default function Shop() {
             <ProductGrid
               products={products}
               columns={3}
-              emptyTitle="No Pieces Found"
-              emptyDescription="No articles match your specific price or category configuration. Consider resetting your active criteria."
+              emptyTitle={activeSearch ? `No results for “${activeSearch}”` : 'No Pieces Found'}
+              emptyDescription={
+                activeSearch
+                  ? 'Check the spelling or try a broader term, like “bowl” or “gong”.'
+                  : 'No pieces match these filters. Try clearing some of them.'
+              }
               onResetFilters={handleResetFilters}
             />
           )}

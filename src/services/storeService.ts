@@ -1,17 +1,12 @@
 /**
- * Store Service: store content, currency, shipping/payment methods, reviews and newsletter.
+ * Store Service: store content, currency, payment methods, reviews and newsletter.
  */
 
 import { apiFetch } from '@/lib/api';
-import type { CustomerReview, ShippingMethod, StoreBootstrap } from '@/types/store';
+import type { CustomerReview, StoreBootstrap } from '@/types/store';
 
 export interface ReviewsResponse {
   reviews: CustomerReview[];
-  source: 'LARAVEL_API';
-}
-
-export interface ShippingMethodsResponse {
-  methods: ShippingMethod[];
   source: 'LARAVEL_API';
 }
 
@@ -21,20 +16,31 @@ export interface NewsletterResponse {
   source: 'LARAVEL_API';
 }
 
+export interface ContactRequest {
+  name: string;
+  email: string;
+  message: string;
+}
+
+export interface ContactResponse {
+  message: string;
+  source: 'LARAVEL_API';
+}
+
 export const storeService = {
   getBootstrap(): Promise<StoreBootstrap> {
     return apiFetch('/bootstrap');
-  },
-
-  /** `country` is a name or ISO-2 code; the API falls back to the worldwide zone. */
-  getShippingMethods(country: string): Promise<ShippingMethodsResponse> {
-    return apiFetch('/shipping/methods', { query: { country } });
   },
 
   getReviews(options: { featured?: boolean; limit?: number } = {}): Promise<ReviewsResponse> {
     return apiFetch('/reviews', {
       query: { featured: options.featured ? 1 : undefined, limit: options.limit },
     });
+  },
+
+  /** Contact form. Throws ApiError 422 with `errors.{name,email,message}`, 429 when throttled. */
+  sendContactMessage(request: ContactRequest): Promise<ContactResponse> {
+    return apiFetch('/contact', { method: 'POST', json: request });
   },
 
   subscribeNewsletter(email: string, source: 'home' | 'footer'): Promise<NewsletterResponse> {

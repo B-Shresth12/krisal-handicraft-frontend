@@ -13,7 +13,13 @@ export interface CartStoreState {
   /** Coupon entered in the cart; kept in memory only (the legacy storage format holds lines only). */
   couponCode: string;
   setCouponCode: (code: string) => void;
-  addItem: (productId: string, variant?: CartVariantInput, quantity?: number) => void;
+  /** `maxQuantity` (the product's stock) caps the line's total quantity. */
+  addItem: (
+    productId: string,
+    variant?: CartVariantInput,
+    quantity?: number,
+    maxQuantity?: number
+  ) => void;
   updateQuantity: (lineId: string, quantity: number) => void;
   removeItem: (lineId: string) => void;
   clearCart: () => void;
@@ -21,7 +27,8 @@ export interface CartStoreState {
 
 /** The API rejects quantities above 99 per line. */
 const MAX_LINE_QUANTITY = 99;
-const clampQuantity = (quantity: number) => Math.min(MAX_LINE_QUANTITY, Math.max(1, quantity));
+const clampQuantity = (quantity: number, max = MAX_LINE_QUANTITY) =>
+  Math.min(max, MAX_LINE_QUANTITY, Math.max(1, quantity));
 
 export function generateCartLineId(productId: string, color = '', size = ''): string {
   const normColor = (color || 'default').toLowerCase().trim();
@@ -77,7 +84,7 @@ export const useCartStore = create<CartStoreState>()(
       cartLines: [],
       couponCode: '',
       setCouponCode: (code) => set({ couponCode: code.trim().toUpperCase() }),
-      addItem: (productId, variant = {}, quantity = 1) => {
+      addItem: (productId, variant = {}, quantity = 1, maxQuantity) => {
         set((state) => {
           const color = variant.color || '';
           const size = variant.size || '';
@@ -89,7 +96,7 @@ export const useCartStore = create<CartStoreState>()(
             const newQty = updated[existingIndex].quantity + quantity;
             updated[existingIndex] = {
               ...updated[existingIndex],
-              quantity: clampQuantity(newQty),
+              quantity: clampQuantity(newQty, maxQuantity),
             };
             return { cartLines: updated };
           }
@@ -102,7 +109,7 @@ export const useCartStore = create<CartStoreState>()(
                 productId,
                 color,
                 size,
-                quantity: clampQuantity(quantity),
+                quantity: clampQuantity(quantity, maxQuantity),
                 addedAt: Date.now(),
               },
             ],

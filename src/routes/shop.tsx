@@ -69,6 +69,12 @@ export const Route = createFileRoute('/shop')({
         })
       ),
     ]),
+  head: ({ loaderData, match }) => {
+    const { search, category } = match.search;
+    const name = loaderData?.[0].categories.find((c) => c.slug === category && c.slug !== 'all')?.name;
+    const page = search ? `Search: ${search}` : (name ?? 'Shop All Offerings');
+    return { meta: [{ title: `${page} | Krisal Handicraft` }] };
+  },
   pendingComponent: () => <ListingPageSkeleton />,
   component: Shop,
 });

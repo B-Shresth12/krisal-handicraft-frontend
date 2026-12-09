@@ -11,7 +11,11 @@ export const Route = createFileRoute('/products/$id')({
         relatedProductsQueryOptions(res.product.id, 4)
       );
     }
+    return { name: res?.product?.name };
   },
+  head: ({ loaderData }) => ({
+    meta: [{ title: `${loaderData?.name ?? 'Product Not Found'} | Krisal Handicraft` }],
+  }),
   pendingComponent: ProductDetailsSkeleton,
   component: ProductDetails,
 });

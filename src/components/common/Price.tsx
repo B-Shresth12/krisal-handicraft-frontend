@@ -15,51 +15,19 @@ const currentPriceVariants = cva('font-sans font-bold text-foreground tabular-nu
   },
 });
 
-const originalPriceVariants = cva('line-through text-muted-subtle tabular-nums whitespace-nowrap', {
-  variants: {
-    size: {
-      sm: 'text-[0.75rem]',
-      md: 'text-[0.8125rem]',
-      lg: 'text-[1rem]',
-    },
-  },
-  defaultVariants: {
-    size: 'md',
-  },
-});
-
 export interface PriceProps {
+  /** Already in the visitor's currency (the API sends only that one). */
   price: number;
-  originalPrice?: number | null;
-  /** Server NPR amounts (include admin overrides); used when the display currency is NPR. */
-  priceNpr?: number;
-  originalPriceNpr?: number;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }
 
-export default function Price({
-  price,
-  originalPrice = null,
-  priceNpr,
-  originalPriceNpr,
-  size = 'md',
-  className = '',
-}: PriceProps) {
+export default function Price({ price, size = 'md', className = '' }: PriceProps) {
   const { formatPrice } = useCurrency();
-
-  const currentPriceFormatted = formatPrice(price, { npr: priceNpr });
-  const originalPriceFormatted = originalPrice
-    ? formatPrice(originalPrice, { npr: originalPriceNpr })
-    : null;
-  const hasDiscount = Boolean(originalPrice && originalPrice > price);
 
   return (
     <div className={cn('flex items-baseline gap-1.5', className)}>
-      <span className={currentPriceVariants({ size })}>{currentPriceFormatted}</span>
-      {hasDiscount && (
-        <span className={originalPriceVariants({ size })}>{originalPriceFormatted}</span>
-      )}
+      <span className={currentPriceVariants({ size })}>{formatPrice(price)}</span>
     </div>
   );
 }

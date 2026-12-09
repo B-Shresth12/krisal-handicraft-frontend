@@ -80,7 +80,7 @@ export default function Cart() {
             </Link>
 
             <span className="text-[0.75rem] text-muted-subtle">
-              Handcrafted in Kathmandu · Free worldwide delivery
+              Handcrafted in Kathmandu · Free delivery on every order
             </span>
           </div>
         </div>

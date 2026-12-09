@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import { X, ShoppingBag, Search, Globe } from 'lucide-react';
+import { X, ShoppingBag, Search, Heart } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
-import { useCurrency } from '@/hooks/useCurrency';
+import { useWishlist } from '@/hooks/useWishlist';
 import BrandLogo from '@/components/common/BrandLogo';
+import { useCategoriesQuery } from '@/queries/useCategoryQueries';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 export interface MobileMenuProps {
@@ -17,7 +18,8 @@ const MOBILE_LINK_ACTIVE = 'text-accent-text';
 
 export default function MobileMenu({ isOpen, onClose, onOpenSearch }: MobileMenuProps) {
   const { cartCount, openCart } = useCart();
-  const { currency, toggleCurrency } = useCurrency();
+  const { wishlistCount } = useWishlist();
+  const categories = (useCategoriesQuery().data?.categories ?? []).filter((c) => c.id !== 'all');
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => (!open ? onClose() : undefined)} swipeDirection="left">
@@ -59,78 +61,20 @@ export default function MobileMenu({ isOpen, onClose, onOpenSearch }: MobileMenu
                 All Offerings
               </Link>
             </li>
-            <li>
-              <Link
-                to="/shop"
-                search={{ category: 'chakra-set' }}
-                className={MOBILE_LINK_BASE}
-                activeProps={{ className: MOBILE_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-                onClick={onClose}
-              >
-                Chakra Sets
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/shop"
-                search={{ category: 'full-moon-bowl' }}
-                className={MOBILE_LINK_BASE}
-                activeProps={{ className: MOBILE_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-                onClick={onClose}
-              >
-                Full Moon Bowls
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/shop"
-                search={{ category: 'gong' }}
-                className={MOBILE_LINK_BASE}
-                activeProps={{ className: MOBILE_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-                onClick={onClose}
-              >
-                Himalayan Gongs
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/shop"
-                search={{ category: 'special-hand-carving' }}
-                className={MOBILE_LINK_BASE}
-                activeProps={{ className: MOBILE_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-                onClick={onClose}
-              >
-                Hand-Carved Bowls
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/shop"
-                search={{ category: 'black-bowl' }}
-                className={MOBILE_LINK_BASE}
-                activeProps={{ className: MOBILE_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-                onClick={onClose}
-              >
-                Black &amp; Therapy Bowls
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/shop"
-                search={{ category: 'tingsha' }}
-                className={MOBILE_LINK_BASE}
-                activeProps={{ className: MOBILE_LINK_ACTIVE }}
-                activeOptions={{ includeSearch: true }}
-                onClick={onClose}
-              >
-                Tingsha &amp; Prayer Wheels
-              </Link>
-            </li>
+            {categories.map((c) => (
+              <li key={c.id}>
+                <Link
+                  to="/shop"
+                  search={{ category: c.slug }}
+                  className={MOBILE_LINK_BASE}
+                  activeProps={{ className: MOBILE_LINK_ACTIVE }}
+                  activeOptions={{ includeSearch: true }}
+                  onClick={onClose}
+                >
+                  {c.name}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
 
@@ -157,17 +101,13 @@ export default function MobileMenu({ isOpen, onClose, onOpenSearch }: MobileMenu
               <ShoppingBag size={16} /> Cart ({cartCount})
             </button>
           </div>
-          <div className="flex items-center justify-between mb-3">
-            <button
-              type="button"
-              onClick={toggleCurrency}
-              className="inline-flex items-center gap-[5px] h-[34px] px-2.5 rounded-sm border border-border bg-background text-foreground text-[0.75rem] font-bold tracking-[0.05em] whitespace-nowrap shrink-0 transition-all duration-150 hover:bg-secondary hover:border-border-strong"
-              aria-label={`Switch currency (currently ${currency})`}
-            >
-              <Globe size={13} className="text-accent-text" aria-hidden="true" />
-              <span>Currency: {currency}</span>
-            </button>
-          </div>
+          <Link
+            to="/wishlist"
+            onClick={onClose}
+            className="flex items-center gap-2 text-muted-foreground text-[0.84375rem] hover:text-foreground transition-colors mb-4"
+          >
+            <Heart size={16} /> Wishlist ({wishlistCount})
+          </Link>
           <p className="text-[0.75rem] text-muted-subtle">
             Krisal Handicraft · Handmade in the Himalayas, Made for Your Peace.
           </p>

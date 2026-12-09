@@ -18,7 +18,6 @@ export default function CartDrawer() {
     items,
     cartCount,
     totals,
-    totalsNpr,
     issues,
     updateQuantity,
     removeItem,
@@ -106,7 +105,7 @@ export default function CartDrawer() {
               <span>Subtotal</span>
               <span className="font-sans font-bold text-foreground tabular-nums text-[1.0625rem]">
                 {totals ? (
-                  formatPrice(totals.subtotal, { npr: totalsNpr?.subtotal })
+                  formatPrice(totals.subtotal)
                 ) : (
                   <AmountSkeleton className="h-5 w-20" />
                 )}
@@ -114,7 +113,7 @@ export default function CartDrawer() {
             </div>
 
             <p className="text-[0.75rem] text-muted-subtle mb-3.5">
-              Worldwide courier &amp; gift options calculated at checkout. Free worldwide shipping.
+              Delivery is free on every order. Payment options are shown at checkout.
             </p>
 
             <div className="flex flex-col gap-2">

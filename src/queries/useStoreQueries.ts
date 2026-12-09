@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/queries/queryKeys';
-import { storeService } from '@/services/storeService';
+import { storeService, type ContactRequest } from '@/services/storeService';
 
 export function bootstrapQueryOptions() {
   return queryOptions({
@@ -10,18 +10,9 @@ export function bootstrapQueryOptions() {
   });
 }
 
-/** Store content, currency and shipping/payment methods. The root route loader prefetches it. */
+/** Store content, currency and payment methods. The root route loader prefetches it. */
 export function useBootstrap() {
   return useSuspenseQuery(bootstrapQueryOptions()).data;
-}
-
-export function useShippingMethodsQuery(country: string) {
-  return useQuery({
-    queryKey: queryKeys.store.shippingMethods(country),
-    queryFn: () => storeService.getShippingMethods(country),
-    enabled: country.trim().length >= 2,
-    staleTime: 1000 * 60 * 10,
-  });
 }
 
 export function reviewsQueryOptions(featured = false, limit?: number) {
@@ -34,6 +25,12 @@ export function reviewsQueryOptions(featured = false, limit?: number) {
 
 export function useReviewsQuery(featured = false, limit?: number) {
   return useQuery(reviewsQueryOptions(featured, limit));
+}
+
+export function useContactMessage() {
+  return useMutation({
+    mutationFn: (request: ContactRequest) => storeService.sendContactMessage(request),
+  });
 }
 
 export function useNewsletterSubscription(source: 'home' | 'footer') {
