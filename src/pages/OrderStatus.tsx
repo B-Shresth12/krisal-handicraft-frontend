@@ -34,7 +34,7 @@ export default function OrderStatus() {
     };
     setErrors(next);
     if (next.reference || next.email) return;
-    lookup.mutate({ reference: reference.trim(), email: email.trim() });
+    lookup.mutate({ reference: reference.trim().toUpperCase(), email: email.trim() });
   };
 
   const order = lookup.data?.order;
@@ -61,9 +61,12 @@ export default function OrderStatus() {
           <Input
             id="order-ref"
             value={reference}
-            onChange={(e) => setReference(e.target.value)}
+            onChange={(e) => {
+              setReference(e.target.value);
+              setErrors((prev) => ({ ...prev, reference: undefined }));
+            }}
             error={Boolean(errors.reference)}
-            placeholder="e.g. KH-2026-00012"
+            placeholder="e.g. KRISAL-2026-00012"
             autoComplete="off"
           />
           {errors.reference && <FieldError message={errors.reference} className="block mt-1" />}
@@ -74,7 +77,10 @@ export default function OrderStatus() {
             id="order-email"
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setErrors((prev) => ({ ...prev, email: undefined }));
+            }}
             error={Boolean(errors.email)}
             placeholder="name@domain.com"
             autoComplete="email"

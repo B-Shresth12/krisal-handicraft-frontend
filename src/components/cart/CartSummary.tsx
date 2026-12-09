@@ -130,7 +130,13 @@ export default function CartSummary({
             className="flex-1"
             aria-label="Promotional coupon code"
           />
-          <Button type="submit" variant="secondary" size="sm" className="px-3 py-[7px]">
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            className="px-3 py-[7px]"
+            disabled={!promoCode.trim()}
+          >
             <Tag size={13} /> Apply
           </Button>
         </div>

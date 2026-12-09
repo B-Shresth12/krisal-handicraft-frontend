@@ -81,7 +81,9 @@ export default function ProductCard({ product }: ProductCardProps) {
           <span className="text-[0.6875rem] uppercase tracking-[0.08em] text-accent-text font-semibold">
             {product.category}
           </span>
-          <Rating score={product.rating} reviewCount={product.reviewCount} size={12} />
+          {product.reviewCount > 0 && (
+            <Rating score={product.rating} reviewCount={product.reviewCount} size={12} />
+          )}
         </div>
 
         <Link to="/products/$id" params={{ id: product.id }} title={product.name}>

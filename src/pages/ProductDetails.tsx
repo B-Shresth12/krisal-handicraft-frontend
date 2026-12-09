@@ -141,8 +141,12 @@ export default function ProductDetails() {
           </h1>
 
           <div className="flex items-center gap-2.5 mb-4 text-[0.8125rem] text-muted-foreground">
-            <Rating score={product.rating} reviewCount={product.reviewCount} size={15} />
-            <span className="text-muted-subtle">·</span>
+            {product.reviewCount > 0 && (
+              <>
+                <Rating score={product.rating} reviewCount={product.reviewCount} size={15} />
+                <span className="text-muted-subtle">·</span>
+              </>
+            )}
             <Badge variant={stockVariant}>
               {isOutOfStock
                 ? 'Out of Stock'

@@ -25,7 +25,9 @@ export default function InfoPage({ title, intro, sections, children }: InfoPageP
             {section.heading}
           </h2>
           {section.body ? (
-            <p className="text-[0.9rem] text-muted-foreground leading-[1.7]">{section.body}</p>
+            <p className="text-[0.9rem] text-muted-foreground leading-[1.7] whitespace-pre-line">
+              {section.body}
+            </p>
           ) : (
             <p className="text-[0.84375rem] text-muted-subtle italic border border-dashed border-border rounded-sm px-3.5 py-3">
               Placeholder: final text to be supplied.

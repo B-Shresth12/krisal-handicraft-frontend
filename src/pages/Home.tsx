@@ -93,17 +93,19 @@ export default function Home() {
               variant="primary"
               size="lg"
               className="bg-accent text-accent-foreground border-none hover:not-disabled:bg-accent-hover"
-              onClick={() => void navigate({ to: '/shop' })}
+              onClick={() => void navigate({ href: store.hero.primaryCta.to || '/shop' })}
             >
-              Shop All Offerings <ArrowRight size={15} />
+              {store.hero.primaryCta.label || 'Shop All Offerings'} <ArrowRight size={15} />
             </Button>
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={() => void navigate({ to: '/shop', search: { category: 'chakra-set' } })}
-            >
-              Explore Chakra Sets
-            </Button>
+            {store.hero.secondaryCta.label && store.hero.secondaryCta.to && (
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => void navigate({ href: store.hero.secondaryCta.to })}
+              >
+                {store.hero.secondaryCta.label}
+              </Button>
+            )}
           </div>
         </div>
       </section>
@@ -151,17 +153,20 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 max-xs:flex-col max-xs:justify-center">
-              <Star size={24} className="text-accent-text shrink-0" />
-              <div>
-                <h4 className="font-sans text-[0.84375rem] font-semibold text-foreground mb-0.5">
-                  {store.metrics.rating} ★ Collector Rating
-                </h4>
-                <p className="text-[0.75rem] text-muted-foreground">
-                  Verified reviews across {store.metrics.totalListingsCount} handcrafted listings.
-                </p>
+            {store.metrics.rating > 0 && store.metrics.reviewCount > 0 && (
+              <div className="flex items-center gap-3 max-xs:flex-col max-xs:justify-center">
+                <Star size={24} className="text-accent-text shrink-0" />
+                <div>
+                  <h4 className="font-sans text-[0.84375rem] font-semibold text-foreground mb-0.5">
+                    {store.metrics.rating} ★ Collector Rating
+                  </h4>
+                  <p className="text-[0.75rem] text-muted-foreground">
+                    {store.metrics.reviewCount} verified{' '}
+                    {store.metrics.reviewCount === 1 ? 'review' : 'reviews'}.
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>

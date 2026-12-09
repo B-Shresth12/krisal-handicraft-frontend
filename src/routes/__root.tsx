@@ -9,6 +9,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { AlertCircle } from 'lucide-react';
 import { useCurrencyStore } from '@/stores/currencyStore';
 import { bootstrapQueryOptions } from '@/queries/useStoreQueries';
+import { categoriesQueryOptions } from '@/queries/useCategoryQueries';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import CartDrawer from '@/components/cart/CartDrawer';
@@ -79,7 +80,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   }),
   // Store content, currency and payment methods; every page depends on it.
   loader: async ({ context: { queryClient } }) => {
-    const bootstrap = await queryClient.ensureQueryData(bootstrapQueryOptions());
+    // Categories feed the header nav; load them with bootstrap so the menu renders complete.
+    const [bootstrap] = await Promise.all([
+      queryClient.ensureQueryData(bootstrapQueryOptions()),
+      queryClient.ensureQueryData(categoriesQueryOptions()),
+    ]);
     useCurrencyStore.getState().applyServerCurrency(bootstrap.currency);
   },
   // Run once per app load (components re-read bootstrap through its query), so the
