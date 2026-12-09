@@ -1,0 +1,9 @@
+# SPA fallback for Apache hosts: unknown paths (/shop, /products/kh-00003) load index.html
+# so TanStack Router can handle them instead of the server returning 404.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
