@@ -27,9 +27,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # Type check + build; VITE_API_URL is baked into the bundle at build time.
-      - run: pnpm build
+      # Fail instead of silently shipping the localhost:8000 fallback from src/lib/api.ts.
+      - run: |
+          test -n "$VITE_API_URL" || { echo "::error::VITE_API_URL is empty. Add it under Settings > Secrets and variables > Actions > Variables (or Secrets)."; exit 1; }
+          pnpm build
         env:
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL }}
 
       - name: Upload dist/ over FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
