@@ -15,7 +15,7 @@ export const queryKeys = {
   },
   categories: {
     all: ['categories'] as const,
-    lists: () => [...queryKeys.categories.all, 'list'] as const,
+    lists: (featuredOnly = false) => [...queryKeys.categories.all, 'list', featuredOnly] as const,
     details: () => [...queryKeys.categories.all, 'detail'] as const,
     detail: (slug: string | undefined) => [...queryKeys.categories.details(), String(slug ?? '')] as const,
     collections: (featuredOnly = false) =>

@@ -34,7 +34,7 @@ export default function Header() {
   const mobileMenuOpen = useUiStore((s) => s.mobileMenuOpen);
   const setMobileMenuOpen = useUiStore((s) => s.setMobileMenuOpen);
 
-  const categories = (useCategoriesQuery().data?.categories ?? []).filter(
+  const categories = (useCategoriesQuery(true).data?.categories ?? []).filter(
     (c) => c.id !== "all",
   );
   const inlineCategories = categories.slice(0, INLINE_CATEGORY_COUNT);

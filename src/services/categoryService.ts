@@ -22,8 +22,9 @@ export interface CollectionResponse {
 }
 
 export const categoryService = {
-  getCategories(): Promise<CategoriesResponse> {
-    return apiFetch('/categories');
+  /** `featuredOnly` returns `all` plus the (at most 5) categories featured for the nav. */
+  getCategories(featuredOnly = false): Promise<CategoriesResponse> {
+    return apiFetch('/categories', { query: { featured: featuredOnly ? 1 : undefined } });
   },
 
   getCollections(featuredOnly = false): Promise<CollectionsResponse> {

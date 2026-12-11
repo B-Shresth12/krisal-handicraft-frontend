@@ -2,10 +2,10 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/queries/queryKeys';
 import { categoryService } from '@/services/categoryService';
 
-export function categoriesQueryOptions() {
+export function categoriesQueryOptions(featuredOnly = false) {
   return queryOptions({
-    queryKey: queryKeys.categories.lists(),
-    queryFn: () => categoryService.getCategories(),
+    queryKey: queryKeys.categories.lists(featuredOnly),
+    queryFn: () => categoryService.getCategories(featuredOnly),
     staleTime: 1000 * 60 * 15,
   });
 }
@@ -28,8 +28,8 @@ export function collectionQueryOptions(slug: string | undefined) {
   });
 }
 
-export function useCategoriesQuery() {
-  return useQuery(categoriesQueryOptions());
+export function useCategoriesQuery(featuredOnly = false) {
+  return useQuery(categoriesQueryOptions(featuredOnly));
 }
 
 export function useCollectionsQuery(featuredOnly = false) {

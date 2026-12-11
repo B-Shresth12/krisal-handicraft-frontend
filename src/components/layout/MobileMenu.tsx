@@ -19,7 +19,7 @@ const MOBILE_LINK_ACTIVE = 'text-accent-text';
 export default function MobileMenu({ isOpen, onClose, onOpenSearch }: MobileMenuProps) {
   const { cartCount, openCart } = useCart();
   const { wishlistCount } = useWishlist();
-  const categories = (useCategoriesQuery().data?.categories ?? []).filter((c) => c.id !== 'all');
+  const categories = (useCategoriesQuery(true).data?.categories ?? []).filter((c) => c.id !== 'all');
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => (!open ? onClose() : undefined)} swipeDirection="left">

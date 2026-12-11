@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     // Categories feed the header nav; load them with bootstrap so the menu renders complete.
     const [bootstrap] = await Promise.all([
       queryClient.ensureQueryData(bootstrapQueryOptions()),
-      queryClient.ensureQueryData(categoriesQueryOptions()),
+      queryClient.ensureQueryData(categoriesQueryOptions(true)),
     ]);
     useCurrencyStore.getState().applyServerCurrency(bootstrap.currency);
   },
