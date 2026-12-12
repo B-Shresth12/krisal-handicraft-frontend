@@ -2,30 +2,23 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  CHECKOUT_CONTROL_CLASS,
   FieldErrorText,
   FieldLabel,
   SectionHeading,
+  SelectField,
   TextField,
   type CheckoutFormBindings,
 } from '@/components/checkout/CheckoutField';
-import { cn } from '@/lib/utils';
+import { useBootstrap } from '@/queries/useStoreQueries';
 
 const PROVINCES = [
-  { value: 'Bagmati Province', label: 'Bagmati Province' },
-  { value: 'Gandaki Province', label: 'Gandaki Province' },
-  { value: 'Koshi Province', label: 'Koshi Province' },
-  { value: 'Madhesh Province', label: 'Madhesh Province' },
-  { value: 'Lumbini Province', label: 'Lumbini Province' },
-  { value: 'Karnali Province', label: 'Karnali Province' },
-  { value: 'Sudurpashchim Province', label: 'Sudurpashchim Province' },
+  'Bagmati Province',
+  'Gandaki Province',
+  'Koshi Province',
+  'Madhesh Province',
+  'Lumbini Province',
+  'Karnali Province',
+  'Sudurpashchim Province',
 ];
 
 export default function ContactDeliveryForm({
@@ -35,6 +28,8 @@ export default function ContactDeliveryForm({
   onFieldBlur,
 }: CheckoutFormBindings) {
   const [showNotes, setShowNotes] = useState(Boolean(values.orderNotes));
+  const { countries } = useBootstrap();
+  const inNepal = values.country === 'Nepal';
   const notesVisible = showNotes || Boolean(errors.orderNotes);
 
   return (
@@ -71,19 +66,18 @@ export default function ContactDeliveryForm({
           required
           type="tel"
           autoComplete="tel"
-          placeholder="98XXXXXXXX"
+          placeholder={inNepal ? '98XXXXXXXX' : 'With country code, e.g. +1 …'}
           value={values.phone}
           onChange={(e) => onFieldChange('phone', e.target.value)}
           onBlur={() => onFieldBlur('phone')}
           error={errors.phone}
         />
-        {/* Only Nepal is supported (the province list is Nepal's), so country is shown read-only. */}
-        <TextField
+        <SelectField
           id="ship-country"
           label="Country"
-          autoComplete="country-name"
+          options={Object.values(countries)}
           value={values.country}
-          readOnly
+          onChange={(val) => onFieldChange('country', val)}
           error={errors.country}
         />
         <TextField
@@ -106,48 +100,41 @@ export default function ContactDeliveryForm({
           label="City"
           required
           autoComplete="address-level2"
-          placeholder="Kathmandu"
+          placeholder={inNepal ? 'Kathmandu' : undefined}
           value={values.city}
           onChange={(e) => onFieldChange('city', e.target.value)}
           onBlur={() => onFieldBlur('city')}
           error={errors.city}
         />
 
-        <div className="flex flex-col gap-2">
-          <FieldLabel htmlFor="ship-province" required>
-            Province
-          </FieldLabel>
-          <Select
+        {inNepal ? (
+          <SelectField
+            id="ship-province"
+            label="Province"
+            options={PROVINCES}
             value={values.province}
-            items={PROVINCES}
-            onValueChange={(val) => {
-              if (val) onFieldChange('province', val);
-            }}
-          >
-            <SelectTrigger
-              id="ship-province"
-              aria-invalid={Boolean(errors.province) || undefined}
-              aria-describedby={errors.province ? 'ship-province-error' : undefined}
-              className={cn(CHECKOUT_CONTROL_CLASS, 'w-full', errors.province && 'border-error')}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {PROVINCES.map((p) => (
-                <SelectItem key={p.value} value={p.value}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldErrorText id="ship-province-error" message={errors.province} />
-        </div>
+            onChange={(val) => onFieldChange('province', val)}
+            error={errors.province}
+          />
+        ) : (
+          <TextField
+            id="ship-province"
+            label="State / Province"
+            required
+            autoComplete="address-level1"
+            value={values.province}
+            onChange={(e) => onFieldChange('province', e.target.value)}
+            onBlur={() => onFieldBlur('province')}
+            error={errors.province}
+          />
+        )}
 
         <TextField
           id="ship-postal"
           label="Postal code"
           required
           autoComplete="postal-code"
+          placeholder={inNepal ? '44600' : '00000 if you have none'}
           value={values.postalCode}
           onChange={(e) => onFieldChange('postalCode', e.target.value)}
           onBlur={() => onFieldBlur('postalCode')}

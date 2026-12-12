@@ -1,5 +1,12 @@
 import * as React from 'react';
 import { Input, type InputProps } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import type {
   CheckoutFieldName,
@@ -90,6 +97,50 @@ export function TextField({ id, label, required, error, className, ...inputProps
         className={CHECKOUT_CONTROL_CLASS}
         {...inputProps}
       />
+      <FieldErrorText id={errorId} message={error} />
+    </div>
+  );
+}
+
+export interface SelectFieldProps {
+  id: string;
+  label: string;
+  options: readonly string[];
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}
+
+/** Required select with the same label, height and error wiring as TextField. */
+export function SelectField({ id, label, options, value, onChange, error }: SelectFieldProps) {
+  const errorId = `${id}-error`;
+  return (
+    <div className="flex flex-col gap-2">
+      <FieldLabel htmlFor={id} required>
+        {label}
+      </FieldLabel>
+      <Select
+        value={value}
+        onValueChange={(val) => {
+          if (val) onChange(val);
+        }}
+      >
+        <SelectTrigger
+          id={id}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? errorId : undefined}
+          className={cn(CHECKOUT_CONTROL_CLASS, 'w-full', error && 'border-error')}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option} value={option}>
+              {option}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <FieldErrorText id={errorId} message={error} />
     </div>
   );

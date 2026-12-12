@@ -1,13 +1,9 @@
-import * as React from 'react';
-import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { ShieldCheck, Tag, X } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useCurrency } from '@/hooks/useCurrency';
 import Button from '@/components/common/Button';
 import { AmountSkeleton } from '@/components/common/LoadingState';
-import { Input } from '@/components/ui/input';
-import { FieldError } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 
 export interface CartSummaryProps {
@@ -23,17 +19,8 @@ export default function CartSummary({
 }: CartSummaryProps) {
   const navigate = useNavigate();
   const { formatPrice } = useCurrency();
-  const { totals, couponCode, coupon, couponError, issues, applyCoupon, removeCoupon } =
-    useCart();
-  // Keep the typed code (even when invalid) so the shopper can correct it.
+  const { totals, coupon, issues } = useCart();
   const flaggedLines = new Set(issues.map((issue) => issue.lineId)).size;
-  const [promoCode, setPromoCode] = useState(couponCode);
-
-  const handleApplyPromo = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!promoCode.trim()) return;
-    applyCoupon(promoCode);
-  };
 
   const handleCheckout = () => {
     if (onProceedToCheckout) {
@@ -97,50 +84,6 @@ export default function CartSummary({
           remove {flaggedLines === 1 ? 'it' : 'them'} to see your final total.
         </p>
       )}
-
-      {/* Promo Code Input */}
-      {couponCode && (coupon || couponError) && (
-        <div className="flex items-center justify-between gap-2 mb-2 text-[0.8125rem]">
-          {coupon ? (
-            <span className="text-success font-semibold">Coupon {coupon.label} applied</span>
-          ) : (
-            <FieldError message={couponError ?? undefined} />
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              removeCoupon();
-              setPromoCode('');
-            }}
-            className="text-muted-subtle hover:text-foreground"
-            aria-label={`Remove coupon ${couponCode}`}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
-      <form onSubmit={handleApplyPromo} className="mb-4">
-        <div className="flex gap-1.5">
-          <Input
-            type="text"
-            placeholder="Coupon code"
-            value={promoCode}
-            onChange={(e) => setPromoCode(e.target.value)}
-            inputSize="sm"
-            className="flex-1"
-            aria-label="Promotional coupon code"
-          />
-          <Button
-            type="submit"
-            variant="secondary"
-            size="sm"
-            className="px-3 py-[7px]"
-            disabled={!promoCode.trim()}
-          >
-            <Tag size={13} /> Apply
-          </Button>
-        </div>
-      </form>
 
       {/* Checkout Action */}
       {showCheckoutButton && (

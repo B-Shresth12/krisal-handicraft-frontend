@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import ContactDetails from '@/components/common/ContactDetails';
 import InfoPage from '@/pages/InfoPage';
 import { useContentPage } from '@/queries/useStoreQueries';
 import type { ContentPageSlug } from '@/types/store';
@@ -21,6 +22,8 @@ export default function ContentPage({ slug }: { slug: ContentPageSlug }) {
           .
         </p>
       )}
+      {/* Every policy ends with its "contact us" section; the details come from Store settings. */}
+      {slug !== 'about' && <ContactDetails className="mt-4 text-[0.95rem]" />}
     </InfoPage>
   );
 }

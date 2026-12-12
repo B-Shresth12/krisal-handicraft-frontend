@@ -1,10 +1,10 @@
 import * as React from 'react';
 import { useRef, useState } from 'react';
-import { Mail, MapPin } from 'lucide-react';
-import { useBootstrap, useContactMessage } from '@/queries/useStoreQueries';
+import { useContactMessage } from '@/queries/useStoreQueries';
 import { ApiError, apiErrorMessage } from '@/lib/api';
 import { validateNewsletterEmail } from '@/lib/validation';
 import Button from '@/components/common/Button';
+import ContactDetails from '@/components/common/ContactDetails';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { FieldError, Label } from '@/components/ui/field';
@@ -27,7 +27,6 @@ function validate(values: Record<ContactField, string>): ContactErrors {
 }
 
 export default function Contact() {
-  const { store } = useBootstrap();
   const contact = useContactMessage();
   const [values, setValues] = useState({ name: '', email: '', message: '' });
   const [errors, setErrors] = useState<ContactErrors>({});
@@ -77,14 +76,7 @@ export default function Contact() {
       title="Contact Us"
       intro="Questions about a bowl, an order or a custom piece? Send us a message and we'll reply by email."
     >
-      <div className="text-[0.875rem] text-muted-foreground flex flex-col gap-1.5 mb-8">
-        <span className="flex items-center gap-2">
-          <MapPin size={15} className="text-accent-text shrink-0" aria-hidden="true" /> {store.location}
-        </span>
-        <a href={`mailto:${store.contact.email}`} className="flex items-center gap-2 hover:text-foreground">
-          <Mail size={15} className="text-accent-text shrink-0" aria-hidden="true" /> {store.contact.email}
-        </a>
-      </div>
+      <ContactDetails className="mb-8 text-[0.875rem]" />
 
       {sentMessage ? (
         <div

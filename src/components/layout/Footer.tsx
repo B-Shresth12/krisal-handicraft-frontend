@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { MapPin, Mail, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { useCurrency } from '@/hooks/useCurrency';
 import { validateNewsletterEmail } from '@/lib/validation';
@@ -9,6 +9,7 @@ import { apiErrorMessage } from '@/lib/api';
 import { useNewsletterSubscription, useBootstrap } from '@/queries/useStoreQueries';
 import Button from '@/components/common/Button';
 import BrandLogo from '@/components/common/BrandLogo';
+import ContactDetails from '@/components/common/ContactDetails';
 import { Input } from '@/components/ui/input';
 import { FieldError } from '@/components/ui/field';
 
@@ -75,14 +76,7 @@ export default function Footer() {
             <p className="text-[0.84375rem] text-muted-foreground max-w-[320px] leading-[1.6] mb-3.5">
               Krisal Handicraft — authentic Nepalese singing bowls, 7-chakra sets, Himalayan gongs, and ritual meditation tools handcrafted in Kathmandu.
             </p>
-            <div className="text-[0.8125rem] text-muted-foreground flex flex-col gap-1.5">
-              <span className="flex items-center gap-1.5">
-                <MapPin size={14} className="text-accent-text shrink-0" /> {store.location}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Mail size={14} className="text-accent-text shrink-0" /> {store.contact.email}
-              </span>
-            </div>
+            <ContactDetails className="text-[0.8125rem]" />
           </div>
 
           {/* Column 2: Explore Shop */}
@@ -182,8 +176,9 @@ export default function Footer() {
                     variant="primary"
                     className="py-2 px-3.5"
                     loading={newsletter.isPending}
+                    aria-label="Subscribe to newsletter"
                   >
-                    <Send size={14} />
+                    <Send size={14} aria-hidden="true" />
                   </Button>
                 </div>
                 {emailError && <FieldError message={emailError} className="block mt-1" />}

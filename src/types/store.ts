@@ -69,12 +69,14 @@ export interface ProductFiltersState {
   limit?: number;
 }
 
-export type PaymentMethodId = 'cod' | 'fonepay' | 'card';
+export type PaymentMethodId = 'cod' | 'fonepay' | 'card' | 'bank_transfer';
 
 export interface PaymentMethod {
   id: PaymentMethodId;
   name: string;
   description: string;
+  /** Delivery countries it covers: Nepal only, or everywhere else. The API enforces it. */
+  region: 'nepal' | 'international';
 }
 
 export interface OrderTotals {
@@ -244,6 +246,7 @@ export interface StoreContent {
   contact: {
     location: string;
     email: string;
+    phones: string[];
     socialLinks: { instagram: string; facebook: string };
   };
 }
@@ -268,4 +271,6 @@ export interface StoreBootstrap {
   store: StoreContent;
   currency: ServerCurrency;
   paymentMethods: PaymentMethod[];
+  /** ISO-2 code → name of every country the checkout accepts. */
+  countries: Record<string, string>;
 }

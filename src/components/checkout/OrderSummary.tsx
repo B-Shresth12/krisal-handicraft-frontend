@@ -1,9 +1,13 @@
 import * as React from 'react';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ChevronDown, Pencil, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Pencil, ShieldCheck, X } from 'lucide-react';
 import Button from '@/components/common/Button';
 import { AmountSkeleton, CartLinesSkeleton } from '@/components/common/LoadingState';
+import { Input } from '@/components/ui/input';
+import { FieldError } from '@/components/ui/field';
+import { CHECKOUT_CONTROL_CLASS } from '@/components/checkout/CheckoutField';
+import { useCart } from '@/hooks/useCart';
 import { useCurrency } from '@/hooks/useCurrency';
 import { cn } from '@/lib/utils';
 import type {
@@ -39,7 +43,66 @@ function SummaryRow({
   );
 }
 
-/** Items, then Subtotal / Export handling / Discount, then Total. */
+/** Not a <form>: the desktop summary sits inside the checkout form, and forms can't nest. */
+function CouponField() {
+  const { couponCode, coupon, couponError, applyCoupon, removeCoupon } = useCart();
+  // Keep the typed code (even when invalid) so the shopper can correct it.
+  const [code, setCode] = useState(couponCode);
+
+  return (
+    <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
+      <div className="flex gap-2">
+        <Input
+          type="text"
+          placeholder="Coupon code"
+          aria-label="Coupon code"
+          autoComplete="off"
+          maxLength={100}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault(); // Enter applies the coupon instead of placing the order.
+            if (code.trim()) applyCoupon(code);
+          }}
+          className={cn(CHECKOUT_CONTROL_CLASS, 'min-w-0 flex-1')}
+        />
+        <Button
+          variant="secondary"
+          onClick={() => applyCoupon(code)}
+          disabled={!code.trim()}
+          className="h-11 rounded-md"
+        >
+          Apply
+        </Button>
+      </div>
+      {couponCode && (coupon || couponError) && (
+        <div className="flex items-center justify-between gap-2 text-[13px]">
+          {coupon ? (
+            <span role="status" className="font-semibold text-success-hover">
+              Coupon {coupon.label} applied
+            </span>
+          ) : (
+            <FieldError message={couponError ?? undefined} className="text-[13px]" />
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              removeCoupon();
+              setCode('');
+            }}
+            className="text-muted-foreground hover:text-foreground"
+            aria-label={`Remove coupon ${couponCode}`}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Items, coupon field, then Subtotal / Export handling / Discount, then Total. */
 export function OrderSummaryContent({
   items,
   lineCount,
@@ -104,6 +167,8 @@ export function OrderSummaryContent({
       >
         <Pencil size={14} aria-hidden="true" /> Edit bag
       </Link>
+
+      <CouponField />
 
       <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
         <SummaryRow

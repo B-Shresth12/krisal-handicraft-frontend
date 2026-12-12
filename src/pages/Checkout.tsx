@@ -42,28 +42,39 @@ const INITIAL_CHECKOUT_VALUES: CheckoutFormValues = {
   email: '',
   phone: '',
   address: '',
-  city: 'Kathmandu',
+  city: '',
   province: 'Bagmati Province',
-  postalCode: '44600',
+  postalCode: '',
   country: 'Nepal',
   orderNotes: '',
   useShippingForBilling: true,
   billingFullName: '',
   billingAddress: '',
-  billingCity: 'Kathmandu',
-  billingProvince: 'Bagmati Province',
-  billingPostalCode: '44600',
+  billingCity: '',
+  billingProvince: '',
+  billingPostalCode: '',
   billingCountry: 'Nepal',
   paymentMethod: 'cod',
 };
 
+/** Nepal's provinces are a select, so one is always chosen; elsewhere it is typed. */
+function defaultProvince(country: string): string {
+  return country === 'Nepal' ? INITIAL_CHECKOUT_VALUES.province : '';
+}
+
 /** Form draft kept for the browser tab, so "Edit bag" and back doesn't lose typed details. */
-function loadDraft(): CheckoutFormValues {
+function loadDraft(country: string): CheckoutFormValues {
+  const initial = {
+    ...INITIAL_CHECKOUT_VALUES,
+    country,
+    province: defaultProvince(country),
+    billingCountry: country,
+  };
   try {
     const saved = sessionStorage.getItem(STORAGE_KEYS.CHECKOUT_DRAFT);
-    return saved ? { ...INITIAL_CHECKOUT_VALUES, ...JSON.parse(saved) } : INITIAL_CHECKOUT_VALUES;
+    return saved ? { ...initial, ...JSON.parse(saved) } : initial;
   } catch {
-    return INITIAL_CHECKOUT_VALUES;
+    return initial;
   }
 }
 
@@ -104,6 +115,8 @@ const FIELD_INPUT_IDS: Partial<Record<CheckoutFieldName, string>> = {
   billingAddress: 'billing-address',
   billingCity: 'billing-city',
   billingPostalCode: 'billing-postal',
+  billingProvince: 'billing-province',
+  billingCountry: 'billing-country',
 };
 
 interface CheckoutFormState {
@@ -132,6 +145,13 @@ function checkoutReducer(state: CheckoutFormState, action: CheckoutAction): Chec
       } as CheckoutFormValues;
 
       const nextErrors = { ...state.errors };
+      if (action.field === 'country') {
+        // The old country's province and postal code can't be right any more.
+        nextValues.province = defaultProvince(nextValues.country);
+        nextValues.postalCode = '';
+        delete nextErrors.province;
+        delete nextErrors.postalCode;
+      }
       if (state.touched[action.field] || nextErrors[action.field]) {
         const err = validateCheckoutField(action.field, nextValues);
         if (err) {
@@ -187,28 +207,42 @@ export default function Checkout() {
   const navigate = useNavigate();
   const { formatPrice } = useCurrency();
   const { showToast } = useToast();
-  const { paymentMethods } = useBootstrap();
+  const { paymentMethods, countries, currency } = useBootstrap();
 
   const [orderConfirmation, setOrderConfirmation] = useState<Order | null>(null);
   // One key per checkout attempt: a retried submit replays the original order instead of duplicating it.
   const idempotencyKey = useRef(crypto.randomUUID());
 
   const [state, dispatch] = useReducer(checkoutReducer, null, (): CheckoutFormState => ({
-    values: loadDraft(),
+    values: loadDraft(
+      countries[currency.detectedCountry ?? ''] ?? INITIAL_CHECKOUT_VALUES.country
+    ),
     errors: {},
     touched: {},
     isSubmitting: false,
   }));
 
-  const { values, errors, isSubmitting } = state;
-  const { cartLines, items, totals, couponCode, coupon, issues, clearCart } = useCart();
+  const { errors, isSubmitting } = state;
+  const eligibleMethods = paymentMethods.filter(
+    (m) => (m.region === 'nepal') === (state.values.country === 'Nepal')
+  );
+  // A method picked for another country falls back to the first one that serves this country.
+  const paymentMethod =
+    eligibleMethods.find((m) => m.id === state.values.paymentMethod) ?? eligibleMethods[0];
+  const values = {
+    ...state.values,
+    paymentMethod: paymentMethod?.id ?? state.values.paymentMethod,
+  };
+  const { cartLines, items, totals, couponCode, coupon, issues, isPricing, clearCart } =
+    useCart();
 
-  const canPlaceOrder = Boolean(totals) && issues.length === 0;
+  // Wait for re-pricing, so an order can't go out before a just-applied coupon is confirmed.
+  const canPlaceOrder = Boolean(totals) && issues.length === 0 && !isPricing;
   const orderPlaced = orderConfirmation !== null;
 
   useEffect(() => {
-    if (!orderPlaced) saveDraft(values);
-  }, [values, orderPlaced]);
+    if (!orderPlaced) saveDraft(state.values);
+  }, [state.values, orderPlaced]);
 
   if (cartLines.length === 0 && !orderConfirmation) {
     return (
@@ -365,7 +399,7 @@ export default function Checkout() {
 
             <section aria-labelledby="payment-heading" className="flex flex-col gap-6 p-6 max-md:p-4">
               <PaymentMethod
-                methods={paymentMethods}
+                methods={eligibleMethods}
                 value={values.paymentMethod}
                 fieldError={errors.paymentMethod}
                 onChange={(id) => handleFieldChange('paymentMethod', id)}

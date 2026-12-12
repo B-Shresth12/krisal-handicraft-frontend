@@ -85,7 +85,8 @@ export function validateCheckoutField(
       if (
         values.paymentMethod !== 'cod' &&
         values.paymentMethod !== 'fonepay' &&
-        values.paymentMethod !== 'card'
+        values.paymentMethod !== 'card' &&
+        values.paymentMethod !== 'bank_transfer'
       ) {
         return 'Please select a payment method.';
       }

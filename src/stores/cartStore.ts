@@ -10,7 +10,7 @@ export interface CartVariantInput {
 
 export interface CartStoreState {
   cartLines: CartLine[];
-  /** Coupon entered in the cart; kept in memory only (the legacy storage format holds lines only). */
+  /** Coupon entered at checkout; kept in memory only (the legacy storage format holds lines only). */
   couponCode: string;
   setCouponCode: (code: string) => void;
   /** `maxQuantity` (the product's stock) caps the line's total quantity. */

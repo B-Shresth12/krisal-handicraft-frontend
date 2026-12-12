@@ -1,4 +1,4 @@
-import { Banknote, Building, CircleCheck, CreditCard, type LucideIcon } from 'lucide-react';
+import { Banknote, Building, CircleCheck, CreditCard, Landmark, type LucideIcon } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { FieldErrorText, SectionHeading, optionRowClass } from '@/components/checkout/CheckoutField';
 import { cn } from '@/lib/utils';
@@ -8,10 +8,11 @@ const PAYMENT_ICONS: Record<PaymentMethodId, LucideIcon> = {
   cod: Banknote,
   fonepay: Building,
   card: CreditCard,
+  bank_transfer: Landmark,
 };
 
 export interface PaymentMethodProps {
-  /** Payment methods from `/bootstrap`. */
+  /** Payment methods from `/bootstrap` that serve the delivery country. */
   methods: PaymentOption[];
   value: PaymentMethodId;
   fieldError?: string;
@@ -37,7 +38,7 @@ export default function PaymentMethod({ methods, value, fieldError, onChange }: 
       <SectionHeading id="payment-heading">Payment</SectionHeading>
 
       {methods.length === 1 ? (
-        // Only one way to pay (cash on delivery for now): show it as chosen, not as a lone radio.
+        // Only one way to pay (one per region for now): show it as chosen, not as a lone radio.
         <div
           className={cn(optionRowClass(true), 'cursor-default')}
           aria-labelledby="payment-heading"
