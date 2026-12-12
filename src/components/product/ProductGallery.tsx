@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import fallbackImage from '@/assets/images/hero_singing_bowl_1794811478741.jpg';
+import fallbackImage from '@/assets/images/hero_singing_bowl.webp';
 import { cn } from '@/lib/utils';
 
 export interface ProductGalleryProps {

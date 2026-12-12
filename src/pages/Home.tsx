@@ -6,7 +6,7 @@ import { useBestsellersQuery, useProductsQuery } from '@/queries/useProductQueri
 import { useCollectionsQuery } from '@/queries/useCategoryQueries';
 import { useBootstrap, useNewsletterSubscription, useReviewsQuery } from '@/queries/useStoreQueries';
 import { apiErrorMessage } from '@/lib/api';
-import heroSingingBowlImg from '@/assets/images/hero_singing_bowl_1794811478741.jpg';
+import heroSingingBowlImg from '@/assets/images/hero_singing_bowl.webp';
 import ProductGrid from '@/components/product/ProductGrid';
 import Button from '@/components/common/Button';
 import LoadingState, {
@@ -71,7 +71,7 @@ export default function Home() {
           src={store.brandAssets.heroImage || heroSingingBowlImg}
           alt="Handcrafted Nepalese hammered bronze singing bowls arranged on stone with wooden mallets"
           className="absolute inset-0 w-full h-full object-cover object-center z-[1]"
-          loading="eager"
+          fetchPriority="high"
         />
         <div
           className="absolute inset-0 z-[2] bg-gradient-to-b from-white/30 via-white/75 to-white/[0.98]"

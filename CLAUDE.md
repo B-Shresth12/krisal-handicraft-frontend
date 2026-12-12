@@ -41,7 +41,7 @@ The integration has two parts. **Part 1 is done:** catalog, `/bootstrap`, cart p
 
 ## UI & styling
 
-- Tailwind v4 runs through `@tailwindcss/vite`. There is no `tailwind.config` file. Theme tokens are CSS variables in `src/index.css` (`--primary` obsidian, `--accent` peach-gold, etc.), and that file also imports `tw-animate-css` and `shadcn/tailwind.css`. Use the tokens instead of hex values.
+- Tailwind v4 runs through `@tailwindcss/vite`. There is no `tailwind.config` file. Theme tokens are CSS variables in `src/index.css` (`--primary` obsidian, `--accent` peach-gold, etc.). Use the tokens instead of hex values.
 - `src/components/ui/` holds shadcn-style primitives built on `@base-ui/react` (not Radix) and `class-variance-authority`. Use `cn` from `@/lib/utils`, which re-exports the `cn` npm package rather than `clsx`/`tailwind-merge`. Toasts use `sonner`. Icons come from `lucide-react`.
 - `src/components/common/` holds the app-level wrappers (`Button`, `Price`, `Rating`, `EmptyState`, `LoadingState`, `WishlistButton`, `Breadcrumbs`). Reuse them instead of restyling per page.
 - `ProductCard` intentionally has no corner badges (Bestseller, New, Low stock). The `isBestseller`, `isNewArrival`, and `stockStatus` fields still drive sorting, queries, and the low-stock notice on ProductDetails, so keep the fields but don't re-add the badges.
@@ -49,6 +49,6 @@ The integration has two parts. **Part 1 is done:** catalog, `/bootstrap`, cart p
 ## Conventions & gotchas
 
 - Imports use the `@/` alias, which maps to `src/` (`@/components/...`), and have no file extensions.
-- Product, collection and brand images are absolute URLs from the API. The only bundled image is the hero fallback in `src/assets/images/`.
+- Product, collection and brand images are absolute URLs from the API. The only bundled images are the logo and the hero fallback in `src/assets/images/`; import them so Vite hashes the names (`public/assets/.htaccess` caches `/assets` for a year).
 - Categories, collections, shipping and payment methods are managed in the backend's Filament admin (`/admin`). Don't hard-code them, and treat shipping-method ids as open-ended strings.
 - On some Windows setups the `pnpm` shim fails because of the space in the user path. In that case run the tools directly: `node node_modules/typescript/bin/tsc -b`, `node node_modules/vite/bin/vite.js build`.

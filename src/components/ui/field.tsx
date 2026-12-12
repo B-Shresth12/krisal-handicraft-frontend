@@ -2,14 +2,6 @@ import * as React from 'react';
 import { Field as BaseField } from '@base-ui/react/field';
 import { cn } from '@/lib/utils';
 
-export const Field = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof BaseField.Root>
->(({ className, ...props }, ref) => (
-  <BaseField.Root ref={ref} className={cn('mb-2 flex flex-col gap-1', className)} {...props} />
-));
-Field.displayName = 'Field';
-
 export const Label = React.forwardRef<
   HTMLLabelElement,
   React.LabelHTMLAttributes<HTMLLabelElement>
@@ -39,18 +31,6 @@ export const FieldLabel = React.forwardRef<
   />
 ));
 FieldLabel.displayName = 'FieldLabel';
-
-export const FieldDescription = React.forwardRef<
-  HTMLParagraphElement,
-  React.ComponentPropsWithoutRef<typeof BaseField.Description>
->(({ className, ...props }, ref) => (
-  <BaseField.Description
-    ref={ref}
-    className={cn('text-[0.75rem] text-muted-subtle', className)}
-    {...props}
-  />
-));
-FieldDescription.displayName = 'FieldDescription';
 
 export interface FieldErrorProps extends React.HTMLAttributes<HTMLSpanElement> {
   message?: string;

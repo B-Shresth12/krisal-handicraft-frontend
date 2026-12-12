@@ -3,8 +3,6 @@ import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { cn } from '@/lib/utils';
 
 export const Dialog = BaseDialog.Root;
-export const DialogTrigger = BaseDialog.Trigger;
-export const DialogClose = BaseDialog.Close;
 
 export const DialogContent = React.forwardRef<
   HTMLDivElement,
@@ -30,10 +28,6 @@ DialogContent.displayName = 'DialogContent';
 
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('text-center mb-5', className)} {...props} />;
-}
-
-export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mt-5', className)} {...props} />;
 }
 
 export const DialogTitle = React.forwardRef<

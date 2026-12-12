@@ -5,10 +5,8 @@ import { STORAGE_KEYS } from '@/utils/storage';
 export interface WishlistStoreState {
   wishlistIds: string[];
   toggle: (productId: string) => void;
-  toggleWishlist: (productId: string) => void;
   isInWishlist: (productId: string) => boolean;
   clear: () => void;
-  clearWishlist: () => void;
 }
 
 const legacyWishlistStorage: StateStorage = {
@@ -61,10 +59,8 @@ export const useWishlistStore = create<WishlistStoreState>()(
           return { wishlistIds: [...state.wishlistIds, productId] };
         });
       },
-      toggleWishlist: (productId) => get().toggle(productId),
       isInWishlist: (productId) => get().wishlistIds.includes(productId),
       clear: () => set({ wishlistIds: [] }),
-      clearWishlist: () => set({ wishlistIds: [] }),
     }),
     {
       name: STORAGE_KEYS.WISHLIST,

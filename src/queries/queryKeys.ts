@@ -10,14 +10,11 @@ export const queryKeys = {
     related: (id: string | undefined, limit = 4) =>
       [...queryKeys.products.details(), String(id ?? ''), 'related', limit] as const,
     byIds: (ids: string[]) => [...queryKeys.products.all, 'byIds', ids] as const,
-    featured: () => [...queryKeys.products.all, 'featured'] as const,
     bestsellers: (limit = 4) => [...queryKeys.products.all, 'bestsellers', limit] as const,
   },
   categories: {
     all: ['categories'] as const,
     lists: (featuredOnly = false) => [...queryKeys.categories.all, 'list', featuredOnly] as const,
-    details: () => [...queryKeys.categories.all, 'detail'] as const,
-    detail: (slug: string | undefined) => [...queryKeys.categories.details(), String(slug ?? '')] as const,
     collections: (featuredOnly = false) =>
       [...queryKeys.categories.all, 'collections', featuredOnly] as const,
     collection: (slug: string | undefined) =>

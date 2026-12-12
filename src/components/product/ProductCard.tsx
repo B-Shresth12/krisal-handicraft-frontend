@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { Link } from '@tanstack/react-router';
 import { ShoppingBag } from 'lucide-react';
-import { useCart } from '@/hooks/useCart';
+import { useCartStore } from '@/stores/cartStore';
+import { useUiStore } from '@/stores/uiStore';
 import { useToast } from '@/hooks/useToast';
 import Price from '@/components/common/Price';
 import Rating from '@/components/common/Rating';
@@ -14,7 +15,9 @@ export interface ProductCardProps {
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const { addItem, openCart } = useCart();
+  // Actions only: useCart() would re-render every card in a grid on each cart change.
+  const addItem = useCartStore((s) => s.addItem);
+  const openCart = useUiStore((s) => s.openCartDrawer);
   const { showToast } = useToast();
 
   if (!product) return null;

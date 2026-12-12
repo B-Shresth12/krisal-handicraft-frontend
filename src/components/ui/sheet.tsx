@@ -4,8 +4,6 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 export const Sheet = BaseDrawer.Root;
-export const SheetTrigger = BaseDrawer.Trigger;
-export const SheetClose = BaseDrawer.Close;
 
 const sheetContentVariants = cva(
   'fixed top-0 bottom-0 z-[310] flex flex-col bg-background outline-none transition-transform duration-250 ease-out overflow-y-auto',
@@ -77,15 +75,3 @@ export const SheetTitle = React.forwardRef<
   />
 ));
 SheetTitle.displayName = 'SheetTitle';
-
-export const SheetDescription = React.forwardRef<
-  HTMLParagraphElement,
-  React.ComponentPropsWithoutRef<typeof BaseDrawer.Description>
->(({ className, ...props }, ref) => (
-  <BaseDrawer.Description
-    ref={ref}
-    className={cn('text-[0.84375rem] text-muted-foreground', className)}
-    {...props}
-  />
-));
-SheetDescription.displayName = 'SheetDescription';

@@ -49,16 +49,8 @@ export const productService = {
     return apiFetch(`/products/${encodeURIComponent(idOrSlug)}`, { allowNotFound: true });
   },
 
-  getFeaturedProducts(limit = 4): Promise<ProductSubsetResponse> {
-    return apiFetch('/products/featured', { query: { limit } });
-  },
-
   getBestsellers(limit = 4): Promise<ProductSubsetResponse> {
     return apiFetch('/products/bestsellers', { query: { limit } });
-  },
-
-  getNewArrivals(limit = 4): Promise<ProductSubsetResponse> {
-    return apiFetch('/products/new-arrivals', { query: { limit } });
   },
 
   /** Same category first, then any other product; never the current one. */

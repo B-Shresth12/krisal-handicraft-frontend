@@ -5,7 +5,6 @@ export type ToastType = 'success' | 'error' | 'info';
 
 export interface ToastFacadeValue {
   showToast: (message: string, type?: ToastType, duration?: number) => void;
-  addToast: (message: string, type?: ToastType, duration?: number) => void;
 }
 
 export function useToast(): ToastFacadeValue {
@@ -22,8 +21,5 @@ export function useToast(): ToastFacadeValue {
     []
   );
 
-  return {
-    showToast,
-    addToast: showToast,
-  };
+  return { showToast };
 }
