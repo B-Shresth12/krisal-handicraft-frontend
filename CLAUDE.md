@@ -23,6 +23,7 @@ The integration has two parts. **Part 1 is done:** catalog, `/bootstrap`, cart p
   - `loader` prefetches with `queryClient.ensureQueryData(xxxQueryOptions(...))`.
   - `component` renders a page from `src/pages/`.
   - `routes/__root.tsx` holds the layout (Header/Footer/CartDrawer/Toaster) and the root pending, error and not-found components. Its loader prefetches `/bootstrap` (store content, currency, shipping and payment methods) and applies the currency, so components read that data with `useBootstrap()` (a suspense query) and it is always defined. If the API is down, the root error component renders.
+- **Content pages:** `/about`, `/shipping` (delivery policy), `/returns` (exchange policy), `/privacy` and `/terms` render `pages/ContentPage.tsx`. Title and body come from `GET /pages/{slug}`, edited in the backend admin (Content → Pages). The body is HTML sanitized by the API and styled by `.rich-text` in `src/index.css`.
 - **Data layering:** pages → `src/queries/` (`*QueryOptions` + hooks; all keys live in `queryKeys.ts`) → `src/services/` → `apiFetch` (`src/lib/api.ts`).
   - `apiFetch` throws `ApiError` with `status` and the API's `{message, errors, code, issues}` body.
   - `allowNotFound` returns the 404 body for endpoints that answer `{product: null}`.

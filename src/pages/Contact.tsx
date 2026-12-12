@@ -76,7 +76,6 @@ export default function Contact() {
     <InfoPage
       title="Contact Us"
       intro="Questions about a bowl, an order or a custom piece? Send us a message and we'll reply by email."
-      sections={[]}
     >
       <div className="text-[0.875rem] text-muted-foreground flex flex-col gap-1.5 mb-8">
         <span className="flex items-center gap-2">

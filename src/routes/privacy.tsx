@@ -1,17 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
-import InfoPage from '@/pages/InfoPage';
+import ContentPage from '@/pages/ContentPage';
+import { contentPageQueryOptions } from '@/queries/useStoreQueries';
 
 export const Route = createFileRoute('/privacy')({
-  head: () => ({ meta: [{ title: "Privacy Policy | Krisal Handicraft" }] }),
-  component: () => (
-    <InfoPage
-      title="Privacy Policy"
-      sections={[
-        { heading: "What we collect" },
-        { heading: "How we use your information" },
-        { heading: "Newsletter" },
-        { heading: "Your choices" },
-      ]}
-    />
-  ),
+  loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(contentPageQueryOptions('privacy')),
+  head: ({ loaderData }) => ({
+    meta: loaderData ? [{ title: `${loaderData.page.title} | Krisal Handicraft` }] : [],
+  }),
+  component: () => <ContentPage slug="privacy" />,
 });

@@ -1,17 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
-import InfoPage from '@/pages/InfoPage';
+import ContentPage from '@/pages/ContentPage';
+import { contentPageQueryOptions } from '@/queries/useStoreQueries';
 
 export const Route = createFileRoute('/terms')({
-  head: () => ({ meta: [{ title: "Terms & Conditions | Krisal Handicraft" }] }),
-  component: () => (
-    <InfoPage
-      title="Terms & Conditions"
-      sections={[
-        { heading: "Orders and payment" },
-        { heading: "Pricing and currency" },
-        { heading: "Product descriptions" },
-        { heading: "Liability" },
-      ]}
-    />
-  ),
+  loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(contentPageQueryOptions('terms')),
+  head: ({ loaderData }) => ({
+    meta: loaderData ? [{ title: `${loaderData.page.title} | Krisal Handicraft` }] : [],
+  }),
+  component: () => <ContentPage slug="terms" />,
 });

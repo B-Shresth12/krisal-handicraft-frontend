@@ -301,6 +301,97 @@
   }
 }
 
+/* Admin-written HTML (ContentPage): restores the element styles Tailwind's reset removes. */
+@layer components {
+  .rich-text {
+    color: var(--muted-foreground);
+    font-size: 0.95rem;
+    line-height: 1.7;
+    overflow-wrap: break-word;
+
+    > * + * {
+      margin-top: 1rem;
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-weight: 600;
+    }
+
+    h1,
+    h2 {
+      font-size: 1.25rem;
+    }
+
+    h3 {
+      font-size: 1.0625rem;
+    }
+
+    > * + :is(h1, h2, h3) {
+      margin-top: 2rem;
+    }
+
+    strong {
+      color: var(--foreground);
+      font-weight: 600;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+    }
+
+    ul,
+    ol {
+      padding-left: 1.5rem;
+    }
+
+    ul {
+      list-style: disc;
+    }
+
+    ol {
+      list-style: decimal;
+    }
+
+    blockquote {
+      border-left: 3px solid var(--accent-border);
+      padding-left: 1rem;
+    }
+
+    pre {
+      background: var(--muted);
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      padding: 0.75rem 1rem;
+    }
+
+    img {
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      border-collapse: collapse;
+      display: block;
+      overflow-x: auto;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--secondary);
+      color: var(--foreground);
+    }
+  }
+}
+
 @utility container {
   width: 100%;
   max-width: var(--container-max);

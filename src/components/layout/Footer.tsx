@@ -18,10 +18,10 @@ const FOOTER_LINK =
 const CARE_LINKS = [
   { to: '/cart', label: 'Shopping Bag' },
   { to: '/order-status', label: 'Track Your Order' },
-  { to: '/shipping', label: 'Delivery & Protective Packing' },
-  { to: '/returns', label: 'Returns & Exchanges' },
+  { to: '/shipping', label: 'Delivery Policy' },
+  { to: '/returns', label: 'Exchange Policy' },
   { to: '/contact', label: 'Contact Us' },
-  { to: '/about', label: 'About Krisal Handicraft' },
+  { to: '/about', label: 'About Us' },
 ] as const;
 
 export default function Footer() {
@@ -198,8 +198,8 @@ export default function Footer() {
             &copy; {new Date().getFullYear()} Krisal Handicraft. Handcrafted in Kathmandu, Nepal.
           </div>
           <div className="flex items-center gap-4 flex-wrap">
-            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
-            <Link to="/terms" className="hover:text-foreground">Terms</Link>
+            <Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-foreground">Terms &amp; Conditions</Link>
             <span aria-hidden="true">·</span>
             <span>Currency: {currency}</span>
             <span aria-hidden="true">·</span>

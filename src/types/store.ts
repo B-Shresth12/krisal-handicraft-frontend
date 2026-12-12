@@ -248,6 +248,16 @@ export interface StoreContent {
   };
 }
 
+/** The storefront pages staff edit in the admin; each slug is also the route. */
+export type ContentPageSlug = 'about' | 'shipping' | 'returns' | 'privacy' | 'terms';
+
+export interface ContentPage {
+  slug: ContentPageSlug;
+  title: string;
+  /** Sanitized HTML; '' until staff write the page. */
+  content: string;
+}
+
 export interface ServerCurrency {
   base: CurrencyCode;
   detectedCountry: string | null;

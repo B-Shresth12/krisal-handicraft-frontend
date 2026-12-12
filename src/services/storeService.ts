@@ -3,10 +3,15 @@
  */
 
 import { apiFetch } from '@/lib/api';
-import type { CustomerReview, StoreBootstrap } from '@/types/store';
+import type { ContentPage, ContentPageSlug, CustomerReview, StoreBootstrap } from '@/types/store';
 
 export interface ReviewsResponse {
   reviews: CustomerReview[];
+  source: 'LARAVEL_API';
+}
+
+export interface ContentPageResponse {
+  page: ContentPage;
   source: 'LARAVEL_API';
 }
 
@@ -30,6 +35,10 @@ export interface ContactResponse {
 export const storeService = {
   getBootstrap(): Promise<StoreBootstrap> {
     return apiFetch('/bootstrap');
+  },
+
+  getContentPage(slug: ContentPageSlug): Promise<ContentPageResponse> {
+    return apiFetch(`/pages/${slug}`);
   },
 
   getReviews(options: { featured?: boolean; limit?: number } = {}): Promise<ReviewsResponse> {

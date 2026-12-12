@@ -1,17 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
-import InfoPage from '@/pages/InfoPage';
+import ContentPage from '@/pages/ContentPage';
+import { contentPageQueryOptions } from '@/queries/useStoreQueries';
 
 export const Route = createFileRoute('/returns')({
-  head: () => ({ meta: [{ title: "Returns | Krisal Handicraft" }] }),
-  component: () => (
-    <InfoPage
-      title="Returns & Exchanges"
-      sections={[
-        { heading: "Return window" },
-        { heading: "Condition of returned items" },
-        { heading: "How to start a return" },
-        { heading: "Refunds" },
-      ]}
-    />
-  ),
+  loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(contentPageQueryOptions('returns')),
+  head: ({ loaderData }) => ({
+    meta: loaderData ? [{ title: `${loaderData.page.title} | Krisal Handicraft` }] : [],
+  }),
+  component: () => <ContentPage slug="returns" />,
 });

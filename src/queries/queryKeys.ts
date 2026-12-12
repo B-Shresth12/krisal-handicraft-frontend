@@ -1,4 +1,4 @@
-import type { CartQuoteRequest, ProductFiltersState } from '@/types/store';
+import type { CartQuoteRequest, ContentPageSlug, ProductFiltersState } from '@/types/store';
 
 export const queryKeys = {
   products: {
@@ -25,6 +25,7 @@ export const queryKeys = {
   },
   store: {
     bootstrap: ['store', 'bootstrap'] as const,
+    page: (slug: ContentPageSlug) => ['store', 'page', slug] as const,
     reviews: (featured: boolean, limit?: number) => ['store', 'reviews', featured, limit ?? null] as const,
   },
   cart: {
