@@ -1,9 +1,9 @@
 import { cn } from '@/lib/utils';
-import type { ProductColor } from '@/types/store';
+import type { ProductColor, ProductSize } from '@/types/store';
 
 export interface VariantSelectorProps {
   colors?: ProductColor[];
-  sizes?: string[];
+  sizes?: ProductSize[];
   selectedColor: ProductColor | null;
   selectedSize: string | null;
   onColorChange: (color: ProductColor) => void;
@@ -58,30 +58,34 @@ export default function VariantSelector({
       )}
 
       {/* Sizes Section */}
-      {sizes && sizes.length > 0 && sizes[0] !== 'One Size' && (
+      {sizes && sizes.length > 0 && sizes[0].label !== 'One Size' && (
         <div className="mb-4">
           <div className="flex justify-between text-[0.75rem] tracking-[0.06em] uppercase mb-2 text-muted-foreground">
             <span>Size / Dimension</span>
-            <strong className="text-foreground">{selectedSize || sizes[0]}</strong>
+            <strong className="text-foreground">{selectedSize || sizes[0].label}</strong>
           </div>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Select size">
             {sizes.map((s) => {
-              const isSelected = selectedSize === s;
+              const isSelected = selectedSize === s.label;
+              const soldOut = s.stockStatus === 'out_of_stock';
               return (
                 <button
-                  key={s}
+                  key={s.label}
                   type="button"
                   className={cn(
                     'min-w-[44px] h-9 px-3 bg-white border rounded-sm text-[0.8125rem] flex items-center justify-center transition-all duration-150 hover:border-foreground',
                     isSelected
                       ? 'border-foreground bg-background-subtle text-foreground font-semibold'
-                      : 'border-border text-foreground font-medium'
+                      : 'border-border text-foreground font-medium',
+                    soldOut && 'text-muted-subtle line-through'
                   )}
-                  onClick={() => onSizeChange(s)}
+                  onClick={() => onSizeChange(s.label)}
                   role="radio"
                   aria-checked={isSelected}
+                  aria-label={soldOut ? `${s.label} (sold out)` : undefined}
+                  title={soldOut ? 'Sold out' : undefined}
                 >
-                  {s}
+                  {s.label}
                 </button>
               );
             })}

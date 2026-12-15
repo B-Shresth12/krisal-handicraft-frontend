@@ -7,6 +7,7 @@ import { ProductDetailsSkeleton } from '@/components/common/LoadingState';
 import { useCart } from '@/hooks/useCart';
 import WishlistButton from '@/components/common/WishlistButton';
 import { generateCartLineId } from '@/stores/cartStore';
+import { defaultSize, findSize } from '@/utils/variants';
 import { useToast } from '@/hooks/useToast';
 import Breadcrumbs from '@/components/common/Breadcrumbs';
 import ProductGallery from '@/components/product/ProductGallery';
@@ -46,7 +47,7 @@ export default function ProductDetails() {
   useEffect(() => {
     if (product) {
       setSelectedColor(product.colors?.[0] || null);
-      setSelectedSize(product.sizes?.[0] || null);
+      setSelectedSize(defaultSize(product)?.label ?? null);
       setQuantity(1);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -67,17 +68,19 @@ export default function ProductDetails() {
     );
   }
 
+  // A product with sizes is priced and stocked per size.
+  const variant = findSize(product, selectedSize ?? '') ?? product;
   const lineId = generateCartLineId(product.id, selectedColor?.name || '', selectedSize || '');
   const inBag = cartLines.find((line) => line.lineId === lineId)?.quantity ?? 0;
   // Stock left to add for this variant; undefined when the API doesn't send a count.
-  const addable = product.stockCount === undefined ? undefined : Math.max(0, product.stockCount - inBag);
-  const isOutOfStock = product.stockStatus === 'out_of_stock';
+  const addable = variant.stockCount === undefined ? undefined : Math.max(0, variant.stockCount - inBag);
+  const isOutOfStock = variant.stockStatus === 'out_of_stock';
   // Nothing more can be added: sold out, or every unit is already in the bag.
   const cannotAdd = isOutOfStock || addable === 0;
   const atMax = addable !== undefined && quantity >= addable;
   const stockVariant = isOutOfStock
     ? 'stockOut'
-    : product.stockStatus === 'low_stock'
+    : variant.stockStatus === 'low_stock'
       ? 'stockLow'
       : 'stockIn';
 
@@ -90,7 +93,7 @@ export default function ProductDetails() {
         size: selectedSize || '',
       },
       quantity,
-      product.stockCount
+      variant.stockCount
     );
     showToast(`Added ${quantity} × ${product.name} to cart.`);
     openCart();
@@ -106,7 +109,7 @@ export default function ProductDetails() {
         size: selectedSize || '',
       },
       quantity,
-      product.stockCount
+      variant.stockCount
     );
     void navigate({ to: '/checkout' });
   };
@@ -150,15 +153,15 @@ export default function ProductDetails() {
             <Badge variant={stockVariant}>
               {isOutOfStock
                 ? 'Out of Stock'
-                : product.stockStatus === 'low_stock'
-                  ? `Only ${product.stockCount || 3} Left in Stock`
+                : variant.stockStatus === 'low_stock'
+                  ? `Only ${variant.stockCount || 3} Left in Stock`
                   : 'In Stock · Ready for Dispatch'}
             </Badge>
           </div>
 
           <div className="flex items-baseline gap-3 py-2 border-y border-border-subtle mb-4">
             <Price
-              price={product.price}
+              price={variant.price}
               size="lg"
             />
           </div>
@@ -174,7 +177,10 @@ export default function ProductDetails() {
             selectedColor={selectedColor}
             selectedSize={selectedSize}
             onColorChange={setSelectedColor}
-            onSizeChange={setSelectedSize}
+            onSizeChange={(size) => {
+              setSelectedSize(size);
+              setQuantity(1);
+            }}
           />
 
           {/* Quantity Controls */}
@@ -205,11 +211,11 @@ export default function ProductDetails() {
                 <Plus size={14} />
               </button>
             </div>
-            {addable !== undefined && (atMax || addable === 0) && (
+            {addable !== undefined && !isOutOfStock && (atMax || addable === 0) && (
               <p className="text-[0.75rem] text-muted-foreground mt-1.5" aria-live="polite">
                 {addable === 0
-                  ? `All ${product.stockCount} in stock are already in your bag.`
-                  : `Only ${product.stockCount} in stock${inBag ? ` (${inBag} already in your bag)` : ''}.`}
+                  ? `All ${variant.stockCount} in stock are already in your bag.`
+                  : `Only ${variant.stockCount} in stock${inBag ? ` (${inBag} already in your bag)` : ''}.`}
               </p>
             )}
           </div>

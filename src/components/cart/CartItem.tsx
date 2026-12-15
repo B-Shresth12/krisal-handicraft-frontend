@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { useCurrency } from '@/hooks/useCurrency';
+import { findSize } from '@/utils/variants';
 import type { CartIssue, EnrichedCartItem } from '@/types/store';
 
 export interface CartItemProps {
@@ -24,7 +25,8 @@ export default function CartItem({
   if (!item || !item.product) return null;
 
   const { product, color, size, quantity, lineId, price } = item;
-  const atStockLimit = product.stockCount !== undefined && quantity >= product.stockCount;
+  const stockCount = (findSize(product, size) ?? product).stockCount;
+  const atStockLimit = stockCount !== undefined && quantity >= stockCount;
 
   return (
     <div className="grid grid-cols-[74px_1fr_auto] gap-4 pb-4 border-b border-border-subtle items-center">
@@ -70,7 +72,7 @@ export default function CartItem({
         </div>
 
         {atStockLimit && !issue && (
-          <p className="text-[0.75rem] text-muted-subtle mt-0.5">Only {product.stockCount} in stock.</p>
+          <p className="text-[0.75rem] text-muted-subtle mt-0.5">Only {stockCount} in stock.</p>
         )}
 
         {issue && (

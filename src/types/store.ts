@@ -7,13 +7,21 @@ export interface ProductColor {
   hex: string;
 }
 
+/** A size is the sellable variant: its own price (visitor's currency) and stock. */
+export interface ProductSize {
+  label: string;
+  price: number;
+  stockStatus: StockStatus;
+  stockCount: number;
+}
+
 export interface Product {
   id: string;
   slug: string;
   name: string;
   category: string;
   categorySlug: string;
-  /** In `currency`: the API sends only the visitor's currency (decided by IP). */
+  /** In `currency`: the API sends only the visitor's currency (decided by IP). With sizes, the lowest size price. */
   price: number;
   currency: CurrencyCode;
   rating: number;
@@ -24,7 +32,8 @@ export interface Product {
   description: string;
   specifications?: Record<string, string>;
   colors?: ProductColor[];
-  sizes?: string[];
+  sizes?: ProductSize[];
+  /** With sizes, the total over all sizes; a cart line uses its size's stock. */
   stockStatus: StockStatus;
   stockCount?: number;
   isBestseller?: boolean;

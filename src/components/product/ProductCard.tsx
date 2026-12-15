@@ -9,6 +9,7 @@ import Rating from '@/components/common/Rating';
 import Button from '@/components/common/Button';
 import WishlistButton from '@/components/common/WishlistButton';
 import type { Product } from '@/types/store';
+import { defaultSize } from '@/utils/variants';
 
 export interface ProductCardProps {
   product: Product;
@@ -25,14 +26,14 @@ export default function ProductCard({ product }: ProductCardProps) {
   const handleQuickAdd = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    if (product.stockStatus === 'out_of_stock') {
+    const size = defaultSize(product);
+    if ((size ?? product).stockStatus === 'out_of_stock') {
       showToast('This item is currently out of stock.', 'error');
       return;
     }
 
     const defaultColor = product.colors?.[0]?.name || '';
-    const defaultSize = product.sizes?.[0] || '';
-    addItem(product.id, { color: defaultColor, size: defaultSize }, 1, product.stockCount);
+    addItem(product.id, { color: defaultColor, size: size?.label ?? '' }, 1, (size ?? product).stockCount);
     showToast(`Added ${product.name} to your cart.`);
     openCart();
   };
@@ -101,10 +102,16 @@ export default function ProductCard({ product }: ProductCardProps) {
         </p>
 
         <div className="flex flex-col gap-2.5 mt-auto pt-2 border-t border-border-subtle">
-          <Price
-            price={product.price}
-            className="flex-wrap"
-          />
+          <div className="flex items-baseline gap-1.5">
+            {/* Sizes at different prices: the card shows the lowest. */}
+            {new Set(product.sizes?.map((size) => size.price)).size > 1 && (
+              <span className="text-[0.75rem] text-muted-foreground">From</span>
+            )}
+            <Price
+              price={product.price}
+              className="flex-wrap"
+            />
+          </div>
 
           <Button
             type="button"
